@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grafos contra el fraude · Aprendizaje automático · Aprendizaje automático</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo aprende una máquina de los datos: regresión, clasificación, validación, métricas, árboles y ensambles, SVM, aprendizaje no supervisado, pipelines e interpretabilidad, y su uso contra el fraude y el riesgo con grafos, biometría conductual, telemática y reservas siniestro a siniestro, con scikit-learn corriendo en la página.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="grafos-contra-el-fraude">
+<header class="topbar"><a class="brand" href="index.html">Aprendizaje <b>automático</b></a><span class="eyebrow">Curso visual e interactivo · Datos e inteligencia artificial</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 13 DE 16</span><h1>Grafos y redes para detectar fraude</h1><p class="lede">Una cuenta nueva que recibe transferencias y las reenvía el mismo día puede ser un estudiante que divide el alquiler o una mula de una red de lavado. Mirada sola, la fila no lo dice. Mirada junto a las cuentas con que comparte teléfono, dispositivo y dirección, muchas veces sí. Este capítulo dibuja los datos como un grafo, mide quién conecta a quién, encuentra los grupos que se conectan demasiado entre sí, extiende la sospecha desde los fraudes confirmados y convierte todo eso en variables para un boosting, validado sin la fuga que esconden los datos conectados.</p></header>
+<section><h2>Del registro suelto a la red: cuentas, teléfonos, dispositivos y direcciones como nodos y aristas (los recorridos de grafos están en Algoritmos y estructuras de datos)</h2><div class="prose"><p>Durante doce capítulos, cada fila fue un cliente que decidía solo. La validación del <a href="04-validacion.html">capítulo 04</a>, las métricas del <a href="05-metricas.html">05</a> y los árboles del <a href="07-arboles-y-ensambles.html">07</a> daban por hecho que una fila no sabe nada de las demás. Esta última parte del curso rompe ese supuesto.</p><p>Aurora Salcedo es científica de datos del equipo antifraude de <b>Banco Ejemplo</b>, un banco mediano ficticio de la región con unos 800 mil clientes. Su problema son las <b>mulas</b> (<i>money mules</i>): personas que prestan o abren una cuenta para que pase por ella dinero robado, a cambio de una comisión. Vista sola, una mula se parece a un cliente común. Pero las mulas no trabajan solas. Las recluta alguien, y ese alguien suele abrirles la cuenta desde su propio celular, darles el mismo teléfono de contacto o inscribirlas en la misma dirección inventada. La pista no está en la fila, sino en lo que la fila comparte con otras.</p></div><div class="analogia"><b>Imagínalo así</b><p>En las películas de detectives hay una pared con fotos y papeles, y el investigador los une con hilos rojos: esta persona llamó a este número, este número aparece en aquel contrato, aquel contrato tiene la firma de otra persona. Ninguna foto dice mucho sola. Lo que delata a la banda es la forma de la telaraña: muchos hilos que vuelven siempre al mismo punto.</p></div><div class="prose"><p>Esa pared es un <b>grafo</b> (<i>graph</i>): un conjunto de <b>nodos</b> (<i>nodes</i>, también vértices) unidos por <b>aristas</b> (<i>edges</i>). En el grafo de Aurora hay nodos de cuatro tipos (cuentas, teléfonos, dispositivos y direcciones) y dos clases de aristas: una cuenta se une a cada teléfono, dispositivo o dirección que registró, y dos cuentas se unen cuando una le transfirió a la otra. Las aristas pueden tener un <b>peso</b> (<i>weight</i>), como el número de transferencias.</p></div><figure class="fig fig-esquema" id="13-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:740px" role="img" aria-label="De la tabla al grafo. A la izquierda, cinco filas de cuentas con su teléfono, su dispositivo y su dirección. A la derecha, el mismo contenido como grafo: las cuentas C102, C103 y C104 cuelgan del mismo celular X y de la misma dirección, Calle Falsa 1; C102 y C103 comparten además el teléfono 555-0177, y C104 le transfiere a C105. C101 queda sola con sus propios datos">
+<defs><marker id="c13d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="28" class="t t-xs t-b">LA TABLA: UNA FILA POR CUENTA</text>
+<rect x="16" y="42" width="410" height="200" rx="10" class="caja"/>
+<text x="30" y="68" class="t t-s t-b">cuenta</text><text x="100" y="68" class="t t-s t-b">teléfono</text><text x="200" y="68" class="t t-s t-b">dispositivo</text><text x="300" y="68" class="t t-s t-b">dirección</text>
+<line x1="26" y1="78" x2="416" y2="78" class="ln"/>
+<text x="30" y="102" class="t t-s t-mono">C101</text><text x="100" y="102" class="t t-s t-mono">555-0101</text><text x="200" y="102" class="t t-s t-mono">tableta A</text><text x="300" y="102" class="t t-s">Av. Sol 12</text>
+<text x="30" y="132" class="t t-s t-mono">C102</text><text x="100" y="132" class="t t-s t-mono k-red t-b">555-0177</text><text x="200" y="132" class="t t-s t-mono k-tra t-b">celular X</text><text x="300" y="132" class="t t-s k-fis t-b">Calle Falsa 1</text>
+<text x="30" y="162" class="t t-s t-mono">C103</text><text x="100" y="162" class="t t-s t-mono k-red t-b">555-0177</text><text x="200" y="162" class="t t-s t-mono k-tra t-b">celular X</text><text x="300" y="162" class="t t-s k-fis t-b">Calle Falsa 1</text>
+<text x="30" y="192" class="t t-s t-mono">C104</text><text x="100" y="192" class="t t-s t-mono">555-0190</text><text x="200" y="192" class="t t-s t-mono k-tra t-b">celular X</text><text x="300" y="192" class="t t-s k-fis t-b">Calle Falsa 1</text>
+<text x="30" y="222" class="t t-s t-mono">C105</text><text x="100" y="222" class="t t-s t-mono">555-0123</text><text x="200" y="222" class="t t-s t-mono">laptop B</text><text x="300" y="222" class="t t-s">Av. Luna 40</text>
+<text x="20" y="272" class="t t-s">Cada fila, mirada sola, es normal: una</text>
+<text x="20" y="290" class="t t-s">cuenta, un teléfono, un equipo, una</text>
+<text x="20" y="308" class="t t-s">dirección. Lo repetido (en color) se ve</text>
+<text x="20" y="326" class="t t-s">solo si se comparan filas entre sí.</text>
+<text x="20" y="362" class="t t-s">Transferencias del mes:</text>
+<text x="20" y="380" class="t t-s t-mono">C104 → C105 · US$ 1.900</text>
+<path d="M440 200H476" class="ln" marker-end="url(#c13d1-m)"/>
+<text x="490" y="28" class="t t-xs t-b">EL GRAFO: CADA COSA ES UN SOLO NODO</text>
+<rect x="484" y="42" width="400" height="384" rx="10" class="caja"/>
+<line x1="560" y1="150" x2="660" y2="210" class="ln"/>
+<line x1="560" y1="270" x2="660" y2="210" class="ln"/>
+<line x1="760" y1="250" x2="660" y2="210" class="ln"/>
+<line x1="560" y1="150" x2="520" y2="210" class="ln"/>
+<line x1="560" y1="270" x2="520" y2="210" class="ln"/>
+<line x1="560" y1="150" x2="660" y2="96" class="ln"/>
+<line x1="560" y1="270" x2="660" y2="96" class="ln"/>
+<line x1="760" y1="250" x2="660" y2="96" class="ln"/>
+<line x1="760" y1="250" x2="800" y2="320" class="ln"/>
+<path d="M776 238L826 180" class="ln ln-d" marker-end="url(#c13d1-m)"/>
+<polygon points="660,190 682,210 660,230 638,210" class="c-tra"/>
+<text x="660" y="250" class="t t-s t-b k-tra" text-anchor="middle">celular X</text>
+<polygon points="660,76 680,108 640,108" class="c-fis"/>
+<text x="688" y="100" class="t t-s t-b k-fis">Calle Falsa 1</text>
+<rect x="506" y="196" width="28" height="28" rx="3" class="c-red"/>
+<text x="500" y="244" class="t t-s t-b k-red">555-0177</text>
+<rect x="788" y="308" width="24" height="24" rx="3" class="c-red"/>
+<text x="820" y="324" class="t t-s k-red">555-0190</text>
+<circle cx="560" cy="150" r="16" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="560" y="155" class="t t-xs t-b" text-anchor="middle">C102</text>
+<circle cx="560" cy="270" r="16" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="560" y="275" class="t t-xs t-b" text-anchor="middle">C103</text>
+<circle cx="760" cy="250" r="16" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="760" y="255" class="t t-xs t-b" text-anchor="middle">C104</text>
+<circle cx="840" cy="166" r="16" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>
+<text x="840" y="171" class="t t-xs t-b" text-anchor="middle">C105</text>
+<text x="806" y="240" class="t t-s t-m">transfiere</text>
+<circle cx="560" cy="370" r="16" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>
+<text x="560" y="375" class="t t-xs t-b" text-anchor="middle">C101</text>
+<line x1="576" y1="370" x2="626" y2="352" class="ln"/><line x1="576" y1="370" x2="626" y2="390" class="ln"/>
+<rect x="626" y="342" width="20" height="20" rx="3" class="c-red"/>
+<polygon points="636,380 646,390 636,400 626,390" class="c-tra"/>
+<text x="656" y="356" class="t t-s t-m">C101 no comparte nada:</text>
+<text x="656" y="374" class="t t-s t-m">queda sola, con sus</text>
+<text x="656" y="392" class="t t-s t-m">propios nodos</text>
+<text x="596" y="300" class="t t-s">tres cuentas, un celular y una</text>
+<text x="596" y="316" class="t t-s">dirección: a dos saltos entre sí</text>
+</svg></div><figcaption><b>De la tabla al grafo.</b> A la izquierda, cinco filas de la tabla de cuentas, cada una con su teléfono, su dispositivo y su dirección; vistas como filas parecen independientes. A la derecha, las mismas filas como grafo: las cuentas son círculos y cada teléfono, dispositivo o dirección es un solo nodo, aunque aparezca en varias filas. Tres cuentas que no tienen nada raro por separado resultan colgar del mismo celular y de la misma dirección, y una de ellas le transfiere a la cuarta.</figcaption></figure><div class="prose"><p>Unos pocos términos alcanzan para todo el capítulo. Los <b>vecinos</b> (<i>neighbors</i>) de un nodo son los que están unidos a él por una arista. Un <b>camino</b> (<i>path</i>) es una sucesión de aristas que lleva de un nodo a otro, y su largo es el número de <b>saltos</b> (<i>hops</i>). Dos cuentas que comparten teléfono están a dos saltos: cuenta, teléfono, cuenta. Un <b>componente conexo</b> (<i>connected component</i>) es un pedazo del grafo en el que se puede ir de cualquier nodo a cualquier otro.</p><p>Cómo recorrer un grafo, buscar el camino más corto o guardar sus aristas en memoria es el tema de <a href="https://aaramirez.github.io/algoritmos/temario.html" target="_blank" rel="noopener">Algoritmos y estructuras de datos</a>. Aquí se usan ya hechos. En Python, la biblioteca <b>networkx</b> trae todo lo de este capítulo para grafos de miles o cientos de miles de nodos. Cuando el grafo crece a cientos de millones de aristas, los bancos lo guardan en una <b>base de datos de grafos</b> (<i>graph database</i>), como Neo4j, Amazon Neptune o TigerGraph (ejemplos públicos del mercado).</p></div></section>
+<section><h2>Centralidad: grado, intermediación y PageRank</h2><div class="analogia"><b>Imagínalo así</b><p>En un colegio hay tres maneras de ser importante. Está el popular, que conoce a todo el mundo. Está el que conoce a poca gente, pero es el único que tiene amigos en dos cursos que no se hablan, así que todos los chismes entre esos cursos pasan por él. Y está el que no es tan popular, pero es el mejor amigo de los populares. Si quieres saber quién mueve el colegio, los tres importan, y por razones distintas.</p></div><div class="prose"><p>Una <b>medida de centralidad</b> (<i>centrality measure</i>) le pone a cada nodo un número que dice cuán importante es su posición en la red. Hay muchas; tres resuelven casi todo:</p><ul><li><b>Grado</b> (<i>degree</i>): cuántos vecinos tiene un nodo. Un celular con siete cuentas tiene grado 7. Es el popular del colegio: barato de calcular y muy fácil de explicar.</li><li><b>Intermediación</b> (<i>betweenness centrality</i>): qué fracción de los caminos más cortos entre todos los pares de nodos pasa por este nodo. La propuso el sociólogo Linton Freeman en 1977, y el algoritmo que la calcula rápido, en un tiempo proporcional a nodos por aristas, es de Ulrik Brandes (2001). Es el que lleva los chismes: alta en los <b>puentes</b> (<i>bridges</i>) entre grupos, aunque tengan pocas conexiones.</li><li><b>PageRank</b>: la importancia que reparte la red. Un nodo es importante si lo tocan nodos importantes. Sergey Brin y Larry Page lo publicaron en 1998 para ordenar páginas web: alguien salta de nodo en nodo por las aristas y, con probabilidad 0,15, se aburre y salta a un nodo cualquiera. El PageRank de un nodo es la fracción del tiempo que pasa en él. Ese 0,85 es el <b>factor de amortiguación</b> (<i>damping factor</i>), el parámetro <code>alpha</code> de networkx.</li></ul></div><figure class="fig fig-comparacion" id="13-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:740px" role="img" aria-label="Tres veces la misma red de once nodos: un grupo de seis a la izquierda, uno de cuatro a la derecha y un puente entre ellos. Por grado gana el centro del grupo izquierdo, con cinco vecinos. Por intermediación gana el puente y los nodos que lo flanquean, porque todos los caminos entre los dos grupos pasan por ellos. Por PageRank vuelve a ganar el centro del grupo izquierdo">
+<rect x="12" y="12" width="284" height="356" rx="10" class="caja"/>
+<text x="26" y="38" class="t t-xs t-b">GRADO</text>
+<text x="26" y="56" class="t t-s t-m">cuántos vecinos</text>
+<line x1="95" y1="170" x2="40" y2="110" class="ln"/>
+<line x1="95" y1="170" x2="110" y2="90" class="ln"/>
+<line x1="95" y1="170" x2="30" y2="220" class="ln"/>
+<line x1="95" y1="170" x2="120" y2="245" class="ln"/>
+<line x1="95" y1="170" x2="160" y2="190" class="ln"/>
+<line x1="40" y1="110" x2="110" y2="90" class="ln"/>
+<line x1="30" y1="220" x2="120" y2="245" class="ln"/>
+<line x1="160" y1="190" x2="200" y2="150" class="ln"/>
+<line x1="120" y1="245" x2="200" y2="150" class="ln"/>
+<line x1="200" y1="150" x2="240" y2="170" class="ln"/>
+<line x1="240" y1="170" x2="250" y2="100" class="ln"/>
+<line x1="240" y1="170" x2="285" y2="135" class="ln"/>
+<line x1="240" y1="170" x2="255" y2="240" class="ln"/>
+<line x1="250" y1="100" x2="285" y2="135" class="ln"/>
+<circle cx="95" cy="170" r="18.0" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5"/>
+<circle cx="40" cy="110" r="13.2" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="110" cy="90" r="13.2" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="30" cy="220" r="13.2" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="120" cy="245" r="15.1" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="160" cy="190" r="13.2" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="200" cy="150" r="15.1" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="240" cy="170" r="16.6" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="250" cy="100" r="13.2" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="285" cy="135" r="13.2" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="255" cy="240" r="10.8" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<text x="26" y="300" class="t t-s t-b">Gana el centro del grupo: 5 vecinos</text>
+<text x="26" y="322" class="t t-s">El puente tiene solo 3 vecinos:</text>
+<text x="26" y="340" class="t t-s">por grado, no se ve.</text>
+<rect x="308" y="12" width="284" height="356" rx="10" class="caja"/>
+<text x="322" y="38" class="t t-xs t-b">INTERMEDIACIÓN</text>
+<text x="322" y="56" class="t t-s t-m">por cuántos caminos pasa</text>
+<line x1="391" y1="170" x2="336" y2="110" class="ln"/>
+<line x1="391" y1="170" x2="406" y2="90" class="ln"/>
+<line x1="391" y1="170" x2="326" y2="220" class="ln"/>
+<line x1="391" y1="170" x2="416" y2="245" class="ln"/>
+<line x1="391" y1="170" x2="456" y2="190" class="ln"/>
+<line x1="336" y1="110" x2="406" y2="90" class="ln"/>
+<line x1="326" y1="220" x2="416" y2="245" class="ln"/>
+<line x1="456" y1="190" x2="496" y2="150" class="ln"/>
+<line x1="416" y1="245" x2="496" y2="150" class="ln"/>
+<line x1="496" y1="150" x2="536" y2="170" class="ln"/>
+<line x1="536" y1="170" x2="546" y2="100" class="ln"/>
+<line x1="536" y1="170" x2="581" y2="135" class="ln"/>
+<line x1="536" y1="170" x2="551" y2="240" class="ln"/>
+<line x1="546" y1="100" x2="581" y2="135" class="ln"/>
+<circle cx="391" cy="170" r="16.0" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="336" cy="110" r="4.0" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="406" cy="90" r="4.0" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="326" cy="220" r="4.0" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="416" cy="245" r="14.3" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="456" cy="190" r="12.2" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="496" cy="150" r="18.0" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5"/>
+<circle cx="536" cy="170" r="17.6" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="546" cy="100" r="4.0" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="581" cy="135" r="4.0" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="551" cy="240" r="4.0" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<text x="322" y="300" class="t t-s t-b">Gana el puente: 0,54</text>
+<text x="322" y="322" class="t t-s">Todo camino entre los dos grupos</text>
+<text x="322" y="340" class="t t-s">pasa por el puente.</text>
+<rect x="604" y="12" width="284" height="356" rx="10" class="caja"/>
+<text x="618" y="38" class="t t-xs t-b">PAGERANK</text>
+<text x="618" y="56" class="t t-s t-m">si lo tocan nodos importantes</text>
+<line x1="687" y1="170" x2="632" y2="110" class="ln"/>
+<line x1="687" y1="170" x2="702" y2="90" class="ln"/>
+<line x1="687" y1="170" x2="622" y2="220" class="ln"/>
+<line x1="687" y1="170" x2="712" y2="245" class="ln"/>
+<line x1="687" y1="170" x2="752" y2="190" class="ln"/>
+<line x1="632" y1="110" x2="702" y2="90" class="ln"/>
+<line x1="622" y1="220" x2="712" y2="245" class="ln"/>
+<line x1="752" y1="190" x2="792" y2="150" class="ln"/>
+<line x1="712" y1="245" x2="792" y2="150" class="ln"/>
+<line x1="792" y1="150" x2="832" y2="170" class="ln"/>
+<line x1="832" y1="170" x2="842" y2="100" class="ln"/>
+<line x1="832" y1="170" x2="877" y2="135" class="ln"/>
+<line x1="832" y1="170" x2="847" y2="240" class="ln"/>
+<line x1="842" y1="100" x2="877" y2="135" class="ln"/>
+<circle cx="687" cy="170" r="18.0" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5"/>
+<circle cx="632" cy="110" r="13.6" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="702" cy="90" r="13.6" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="622" cy="220" r="13.5" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="712" cy="245" r="15.2" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="752" cy="190" r="13.6" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="792" cy="150" r="15.4" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="832" cy="170" r="17.4" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="842" cy="100" r="14.0" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="877" cy="135" r="14.0" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="847" cy="240" r="11.8" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<text x="618" y="300" class="t t-s t-b">Gana el centro del grupo: 0,16</text>
+<text x="618" y="322" class="t t-s">El centro gana otra vez, y sus</text>
+<text x="618" y="340" class="t t-s">vecinos suben por estar junto a él.</text>
+</svg></div><figcaption><b>Tres centralidades sobre la misma red.</b> Tres veces el mismo grafo de once nodos: un grupo apretado a la izquierda, otro a la derecha y un único nodo que los une. En cada copia, el tamaño de los nodos es una medida distinta. Por grado gana el centro del grupo izquierdo, que toca a cinco; por intermediación gana el puente, que tiene solo tres vecinos pero por el que pasan todos los caminos entre los grupos; por PageRank gana otra vez el centro, porque sus vecinos le devuelven importancia.</figcaption></figure><div class="lab" id="13-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Red de mulas: explora un grafo de cuentas, teléfonos y dispositivos, ordena los nodos por centralidad y mira cuántas cuentas quedan aisladas al quitar el primero</h3></div><p class="hint">Una red chica y simulada de Banco Ejemplo: 28 cuentas y 12 teléfonos, dispositivos y direcciones. Elige una medida, mira los cinco primeros y pulsa «Quitar el primero de la lista» las veces que quieras: la red pierde ese nodo, las medidas se recalculan y la lectura dice en cuántos pedazos quedó lo que el nodo tocaba. Al final, pulsa «Mostrar cuáles son mulas» y compara.</p><style>
+[id="13-lab-1"] canvas{border:1px solid var(--line);max-width:760px;margin:0 auto}
+[id="13-lab-1"] .c13l1-top{display:grid;gap:3px;margin:0;padding:0;list-style:none}
+[id="13-lab-1"] .c13l1-top li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:6px;align-items:baseline}
+[id="13-lab-1"] .c13l1-top b{font-family:var(--f-mono)}
+[id="13-lab-1"] .c13l1-top .c13l1-v{font-family:var(--f-mono);color:var(--accent)}
+</style>
+<div class="btns" role="group" aria-label="Medida de centralidad">
+  <button type="button" data-m="grado" aria-pressed="true">Grado</button>
+  <button type="button" data-m="inter" aria-pressed="false">Intermediación</button>
+  <button type="button" data-m="pr" aria-pressed="false">PageRank</button>
+</div>
+<div class="btns" role="group" aria-label="Acciones sobre la red">
+  <button type="button" id="c13l1-quitar" class="primary">Quitar el primero de la lista</button>
+  <button type="button" id="c13l1-rest">Restaurar la red</button>
+  <button type="button" id="c13l1-ver" aria-pressed="false">Mostrar cuáles son mulas</button>
+</div>
+<canvas id="c13l1-cv" role="img" aria-label="Una red simulada de Banco Ejemplo: cuentas (círculos), teléfonos (cuadrados), dispositivos (rombos) y direcciones (triángulos), unidos por líneas cuando una cuenta usa ese teléfono, dispositivo o dirección, y por líneas punteadas cuando una cuenta le transfirió a otra. El tamaño de cada nodo es su centralidad"></canvas>
+<div class="legend"><span>● cuenta</span><span style="color:var(--c-red)">■ teléfono</span><span style="color:var(--c-tra)">◆ dispositivo</span><span style="color:var(--c-fis)">▲ dirección</span><span>- - - transferencia</span><span>tamaño: centralidad · anillo: los 5 primeros</span></div>
+<div class="readout texto" id="c13l1-out" aria-live="polite"></div></div><div class="prose"><p>En la red del laboratorio, el grado y la intermediación ponen primero a D1, el celular del reclutador, con siete cuentas. Quitarlo parte lo que tocaba en tres pedazos y deja 9 cuentas separadas del pedazo más grande: la recolectora sigue unida a siete mulas, dos mulas quedan del lado de las víctimas y del edificio, y una queda sola. PageRank, en cambio, pone primero a A3, un edificio con seis cuentas registradas sin número de apartamento: legítimas todas. Esa es la lección: la centralidad encuentra a los nodos que sostienen la red, y algunos son el celular de un reclutador, pero otros son un edificio, una oficina o un cibercafé. Con los datos completos de la práctica de este capítulo pasa lo mismo, y más fuerte: los cinco nodos de más grado en toda la red y los cinco de más PageRank son direcciones de edificios y teléfonos o computadoras de oficinas, sin una sola mula.</p><p>La centralidad sirve para priorizar y para explicar, no para condenar. Y la intermediación exacta, en un grafo de millones de nodos, no se termina de calcular: networkx la aproxima con el parámetro <code>k</code>, desde una muestra de nodos de partida.</p></div></section>
+<section><h2>Detección de comunidades: Louvain y el grupo que se conecta demasiado entre sí</h2><div class="analogia"><b>Imagínalo así</b><p>En el comedor de una empresa nadie asigna las mesas, y aun así cada día se forman las mismas: los de sistemas en una, los de ventas en otra. Se reconocen porque los de una mesa hablan mucho entre sí y poco con las demás. Ahora imagina una mesa de siete personas que, además, almuerzan juntas todos los días, llegan en el mismo auto y se van a la misma hora: ya no es un grupo, es una pandilla.</p></div><div class="prose"><p>El <a href="09-no-supervisado.html">capítulo 09</a> agrupó clientes por parecido: dos clientes estaban cerca si tenían antigüedades y consumos parecidos. En un grafo, el parecido lo dan las aristas. Una <b>comunidad</b> (<i>community</i>) es un conjunto de nodos con muchas aristas entre sí y pocas hacia afuera, y la <b>detección de comunidades</b> (<i>community detection</i>) las encuentra sin que nadie diga cuántas hay.</p><p>Para saber si una partición en comunidades es buena hace falta una medida. La más usada es la <b>modularidad</b> (<i>modularity</i>), de Mark Newman y Michelle Girvan (2004): compara las aristas que caen dentro de cada comunidad con las que caerían si las mismas conexiones se repartieran al azar, respetando el grado de cada nodo. Si <span class="math">m</span> es el número de aristas, <span class="math">L_c</span> las aristas dentro de la comunidad <span class="math">c</span> y <span class="math">d_c</span> la suma de los grados de sus nodos,</p><div class="math-display">Q = \sum_c \left[ \frac{L_c}{m} - \gamma \left( \frac{d_c}{2m} \right)^2 \right]</div><p>El primer término es la fracción de aristas que quedan dentro; el segundo, la que quedaría dentro por azar. Una <span class="math">Q</span> cercana a 0 dice que las comunidades no son mejores que el azar; por encima de 0,3 suele haber estructura clara. La <b>resolución</b> <span class="math">\gamma</span> (<i>resolution</i>) es una perilla: con 1 se obtiene la modularidad original; más alta, comunidades más chicas; más baja, más grandes.</p><p>Probar todas las particiones posibles es imposible. El <b>método de Louvain</b> (<i>Louvain method</i>), publicado en 2008 por Vincent Blondel, Jean-Loup Guillaume, Renaud Lambiotte y Etienne Lefebvre, y llamado así por la Universidad Católica de Lovaina, en Bélgica, sube la modularidad de a poco, en dos fases que se repiten:</p><ol class="steps"><li><span><b>Mover nodos.</b> Cada nodo empieza en su propia comunidad. Se visitan los nodos uno por uno y cada uno se muda a la comunidad vecina donde más sube <span class="math">Q</span>, si alguna la sube. Se dan pasadas hasta que nadie se mueve.</span></li><li><span><b>Agregar.</b> Cada comunidad se convierte en un solo nodo, y las aristas entre comunidades, en aristas con peso. Sobre ese grafo más chico se vuelve a la fase 1.</span></li></ol><p>Termina cuando ninguna de las dos fases sube más la modularidad. Es rápido, y por eso es el más usado. Tiene dos detalles prácticos. El resultado depende del orden en que visita los nodos, así que en networkx se fija <code>seed</code> en <code>louvain_communities</code>, como el <code>random_state</code> de scikit-learn. Y a veces deja comunidades mal conectadas por dentro: el <b>método de Leiden</b> (<i>Leiden algorithm</i>), de Vincent Traag, Ludo Waltman y Nees Jan van Eck (2019), lo corrige.</p></div><figure class="fig fig-flujo" id="13-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Louvain en dos fases sobre un grafo de doce nodos. Primero, cada nodo es su propia comunidad y la modularidad es negativa, menos 0,084. En la fase 1, cada nodo se muda a la comunidad vecina donde más sube la modularidad y quedan cuatro comunidades de tres nodos, con modularidad 0,381. En la fase 2, cada comunidad se vuelve un solo nodo con un lazo que guarda sus aristas internas y aristas con peso hacia las otras. Al repetir la fase 1 sobre ese grafo, las cuatro se juntan de a dos y la modularidad sube a 0,447. Ninguna fase la sube más y el método termina">
+<defs><marker id="c13d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<rect x="12" y="12" width="208" height="300" rx="10" class="caja"/>
+<text x="24" y="36" class="t t-xs t-b">INICIO</text>
+<text x="24" y="54" class="t t-s t-m">cada nodo, su comunidad</text>
+<text x="24" y="296" class="t t-b">Q = −0,084</text>
+<line x1="54" y1="98" x2="54" y2="148" class="ln"/>
+<line x1="54" y1="148" x2="89" y2="123" class="ln"/>
+<line x1="54" y1="98" x2="89" y2="123" class="ln"/>
+<line x1="149" y1="123" x2="184" y2="148" class="ln"/>
+<line x1="184" y1="148" x2="184" y2="98" class="ln"/>
+<line x1="149" y1="123" x2="184" y2="98" class="ln"/>
+<line x1="184" y1="208" x2="149" y2="233" class="ln"/>
+<line x1="149" y1="233" x2="184" y2="258" class="ln"/>
+<line x1="184" y1="208" x2="184" y2="258" class="ln"/>
+<line x1="54" y1="258" x2="89" y2="233" class="ln"/>
+<line x1="89" y1="233" x2="54" y2="208" class="ln"/>
+<line x1="54" y1="258" x2="54" y2="208" class="ln"/>
+<line x1="89" y1="123" x2="149" y2="123" class="ln"/>
+<line x1="54" y1="148" x2="184" y2="148" class="ln"/>
+<line x1="54" y1="98" x2="184" y2="98" class="ln"/>
+<line x1="184" y1="258" x2="54" y2="258" class="ln"/>
+<line x1="149" y1="233" x2="89" y2="233" class="ln"/>
+<line x1="184" y1="208" x2="54" y2="208" class="ln"/>
+<line x1="184" y1="148" x2="184" y2="208" class="ln"/>
+<circle cx="54" cy="98" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="54" cy="148" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="89" cy="123" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="149" cy="123" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="184" cy="148" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="184" cy="98" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="184" cy="208" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="149" cy="233" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="184" cy="258" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="54" cy="258" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="89" cy="233" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<circle cx="54" cy="208" r="9" style="fill:var(--card);stroke:var(--ink);stroke-width:1.3"/>
+<path d="M222 160H232" class="ln" marker-end="url(#c13d3-m)"/>
+<rect x="234" y="12" width="208" height="300" rx="10" class="caja"/>
+<text x="246" y="36" class="t t-xs t-b">① FASE 1: MOVER</text>
+<text x="246" y="54" class="t t-s t-m">cada nodo va a la vecina</text>
+<text x="246" y="296" class="t t-b">Q = 0,381</text>
+<line x1="276" y1="98" x2="276" y2="148" class="ln"/>
+<line x1="276" y1="148" x2="311" y2="123" class="ln"/>
+<line x1="276" y1="98" x2="311" y2="123" class="ln"/>
+<line x1="371" y1="123" x2="406" y2="148" class="ln"/>
+<line x1="406" y1="148" x2="406" y2="98" class="ln"/>
+<line x1="371" y1="123" x2="406" y2="98" class="ln"/>
+<line x1="406" y1="208" x2="371" y2="233" class="ln"/>
+<line x1="371" y1="233" x2="406" y2="258" class="ln"/>
+<line x1="406" y1="208" x2="406" y2="258" class="ln"/>
+<line x1="276" y1="258" x2="311" y2="233" class="ln"/>
+<line x1="311" y1="233" x2="276" y2="208" class="ln"/>
+<line x1="276" y1="258" x2="276" y2="208" class="ln"/>
+<line x1="311" y1="123" x2="371" y2="123" class="ln"/>
+<line x1="276" y1="148" x2="406" y2="148" class="ln"/>
+<line x1="276" y1="98" x2="406" y2="98" class="ln"/>
+<line x1="406" y1="258" x2="276" y2="258" class="ln"/>
+<line x1="371" y1="233" x2="311" y2="233" class="ln"/>
+<line x1="406" y1="208" x2="276" y2="208" class="ln"/>
+<line x1="406" y1="148" x2="406" y2="208" class="ln"/>
+<circle cx="276" cy="98" r="9" class="c-red"/>
+<circle cx="276" cy="148" r="9" class="c-red"/>
+<circle cx="311" cy="123" r="9" class="c-red"/>
+<circle cx="371" cy="123" r="9" class="c-tra"/>
+<circle cx="406" cy="148" r="9" class="c-tra"/>
+<circle cx="406" cy="98" r="9" class="c-tra"/>
+<circle cx="406" cy="208" r="9" class="c-enl"/>
+<circle cx="371" cy="233" r="9" class="c-enl"/>
+<circle cx="406" cy="258" r="9" class="c-enl"/>
+<circle cx="276" cy="258" r="9" class="c-fis"/>
+<circle cx="311" cy="233" r="9" class="c-fis"/>
+<circle cx="276" cy="208" r="9" class="c-fis"/>
+<path d="M444 160H454" class="ln" marker-end="url(#c13d3-m)"/>
+<rect x="456" y="12" width="208" height="300" rx="10" class="caja"/>
+<text x="468" y="36" class="t t-xs t-b">② FASE 2: AGREGAR</text>
+<text x="468" y="54" class="t t-s t-m">cada comunidad, un nodo</text>
+<text x="468" y="296" class="t t-b">Q = 0,381 (igual)</text>
+<line x1="515" y1="123" x2="610" y2="123" class="ln" style="stroke-width:5.5"/>
+<text x="562.5" y="115.0" class="t t-s t-b" text-anchor="middle">3</text>
+<line x1="610" y1="233" x2="515" y2="233" class="ln" style="stroke-width:5.5"/>
+<text x="562.5" y="225.0" class="t t-s t-b" text-anchor="middle">3</text>
+<line x1="610" y1="123" x2="610" y2="233" class="ln" style="stroke-width:2.5"/>
+<text x="618.0" y="182.0" class="t t-s t-b" text-anchor="start">1</text>
+<circle cx="515" cy="123" r="20" class="c-red"/>
+<text x="515" y="127" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="610" cy="123" r="20" class="c-tra"/>
+<text x="610" y="127" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="610" cy="233" r="20" class="c-enl"/>
+<text x="610" y="237" class="t t-s t-b" text-anchor="middle">3</text>
+<circle cx="515" cy="233" r="20" class="c-fis"/>
+<text x="515" y="237" class="t t-s t-b" text-anchor="middle">3</text>
+<text x="468" y="262" class="t t-s">número adentro: aristas internas</text>
+<text x="468" y="278" class="t t-s">número en la línea: su peso</text>
+<path d="M666 160H676" class="ln" marker-end="url(#c13d3-m)"/>
+<rect x="678" y="12" width="208" height="300" rx="10" class="caja"/>
+<text x="690" y="36" class="t t-xs t-b">③ FASE 1 OTRA VEZ</text>
+<text x="690" y="54" class="t t-s t-m">se juntan de a dos</text>
+<text x="690" y="296" class="t t-b">Q = 0,447</text>
+<line x1="785" y1="116" x2="785" y2="218" class="ln" style="stroke-width:2.5"/>
+<text x="793" y="170" class="t t-s t-b">1</text>
+<circle cx="785" cy="116" r="28" class="c-red"/>
+<text x="785" y="121" class="t t-b" text-anchor="middle">9</text>
+<circle cx="785" cy="218" r="28" class="c-enl"/>
+<text x="785" y="223" class="t t-b" text-anchor="middle">9</text>
+<text x="690" y="262" class="t t-s">3 + 3 internas y 3 entre ellas:</text>
+<text x="690" y="278" class="t t-s">9 aristas dentro de cada una</text>
+<rect x="12" y="326" width="874" height="82" rx="10" class="c-red" style="fill-opacity:.35"/>
+<text x="28" y="352" class="t t-b">Se repiten las dos fases mientras alguna suba la modularidad Q.</text>
+<text x="28" y="374" class="t t-s">Aquí, juntar las dos comunidades finales en una sola bajaría Q (todo en una comunidad da Q = 0), así que el método termina con 2.</text>
+<text x="28" y="394" class="t t-s">Con otra semilla, el paso ① puede pasar por otras comunidades intermedias y, en grafos grandes, terminar en otra partición.</text>
+</svg></div><figcaption><b>Louvain en dos fases.</b> Arriba a la izquierda, un grafo de doce nodos donde cada nodo es su propia comunidad. ① En la fase 1, cada nodo se muda a la comunidad vecina donde más sube la modularidad y se forman cuatro colores. ② En la fase 2, cada color pasa a ser un solo nodo, con un número que guarda sus aristas internas y aristas con peso hacia los otros. ③ Se repite la fase 1 sobre ese grafo chico y los cuatro se juntan de a dos. Abajo de cada paso, su modularidad, que pasa de −0,084 a 0,381 y a 0,447, y en la franja inferior, la condición de parada.</figcaption></figure><div class="prose"><p>Tobías Olivares, científico de datos del área actuarial de <b>Seguros Ejemplo</b>, una aseguradora mediana ficticia de la región con una cartera de auto, usa lo mismo con otros nodos. En su grafo, dos personas se unen cuando chocaron entre sí, y cada persona se une al taller que reparó su auto y a la clínica que la atendió si hubo lesiones. Los choques reales son entre desconocidos: dos personas, un choque, y cada una se va a su taller. Un <b>anillo de fraude</b> (<i>fraud ring</i>) de siniestros fingidos deja otra forma: las mismas pocas personas chocan una y otra vez entre ellas, en el mismo taller y con la misma clínica.</p></div><div class="lab" id="13-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Comunidades en vivo: corre la detección de comunidades sobre un mes de siniestros conectados y mira aparecer el anillo que se repite</h3></div><p class="hint">Un mes simulado de siniestros de auto de Seguros Ejemplo: 63 personas, 5 talleres y 3 clínicas. Corre Louvain paso a paso, con «Una pasada» y «Agregar», o de una vez con «Correr hasta el final». La comunidad rodeada es la que más choca por dentro. Mueve la resolución, cambia el orden de visita y, al final, pulsa «Mostrar el anillo simulado».</p><style>
+[id="13-lab-2"] canvas{border:1px solid var(--line);max-width:760px;margin:0 auto}
+[id="13-lab-2"] .c13l2-paso{font:600 .82rem var(--f-mono);color:var(--ink);background:var(--d-casa-s);border-left:4px solid var(--d-casa);border-radius:0 6px 6px 0;padding:6px 10px}
+</style>
+<div class="ctls">
+  <label class="ctl">Resolución γ <output id="c13l2-g-o"></output>
+    <input id="c13l2-g" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+</div>
+<div class="btns" role="group" aria-label="Pasos de Louvain">
+  <button type="button" id="c13l2-pasada" class="primary">1 · Una pasada: mover nodos</button>
+  <button type="button" id="c13l2-agregar">2 · Agregar comunidades</button>
+  <button type="button" id="c13l2-fin">Correr hasta el final</button>
+  <button type="button" id="c13l2-orden">Otro orden de visita</button>
+</div>
+<div class="btns" role="group" aria-label="Ver la respuesta">
+  <button type="button" id="c13l2-ver" aria-pressed="false">Mostrar el anillo simulado</button>
+</div>
+<div class="c13l2-paso" id="c13l2-paso" aria-live="polite"></div>
+<canvas id="c13l2-cv" role="img" aria-label="Un mes simulado de siniestros de auto de Seguros Ejemplo como red: personas (círculos) unidas cuando chocaron entre sí, y unidas al taller (cuadrados) y a la clínica (rombos) que usaron. Cada color es una comunidad que encuentra Louvain; la comunidad que más choca por dentro va rodeada"></canvas>
+<div class="legend"><span>● persona</span><span>■ taller</span><span>◆ clínica</span><span>línea gruesa: choque entre dos personas (más gruesa si se repite)</span><span>cada color: una comunidad</span></div>
+<div class="readout texto" id="c13l2-out" aria-live="polite"></div></div><div class="prose"><p>En el mes simulado, la primera pasada mueve 41 de los 71 nodos y deja 32 comunidades, con modularidad 0,359: casi todos quedan con su pareja de choque y su taller, y ya asoma un grupo de 5 personas con 6 choques entre ellas. Al correr hasta el final quedan 5 comunidades y la modularidad sube a 0,589. Una es exactamente el anillo: 7 personas con 10 choques entre ellas, 1,43 por persona, contra 0,5 de una pareja de desconocidos que chocó una vez. Las otras cuatro no son sospechosas: se arman alrededor de los talleres más populares, que atienden a medio barrio. Igual que con la centralidad, una comunidad no es una acusación. Lo que la vuelve sospechosa es lo que tiene adentro: que choque demasiado entre sí, que casi no tenga choques hacia afuera, que todos usen el mismo taller.</p></div></section>
+<section><h2>Propagación de etiquetas: del fraude confirmado a sus vecinos sospechosos</h2><div class="analogia"><b>Imagínalo así</b><p>Una gota de tinta en un vaso de agua tiñe primero lo que la rodea y después, cada vez más pálido, el resto. Si dejas caer dos gotas en un rincón, ese rincón queda oscuro y el otro extremo apenas cambia de color. Y si el vaso tuviera un tabique, la tinta nunca llegaría al otro lado.</p></div><div class="prose"><p>Aurora no empieza de cero: cada mes, los analistas del banco confirman algunas cuentas como fraude, después de un reclamo de la víctima o de una investigación. El grafo permite estirar esas pocas etiquetas. La <b>propagación de etiquetas</b> (<i>label propagation</i>) reparte la sospecha de las cuentas confirmadas entre sus vecinas, y de esas a las suyas, perdiendo fuerza en cada salto. Es <b>aprendizaje semisupervisado</b> (<i>semi-supervised learning</i>): usa unas pocas etiquetas y la estructura de muchos datos sin etiquetar.</p><p>La versión que usa el laboratorio es la <b>difusión de etiquetas</b> (<i>label spreading</i>) de Dengyong Zhou y sus colegas (2004). Cada cuenta tiene una sospecha <span class="math">f</span>; las confirmadas parten con 1 y las demás con 0. En cada salto,</p><div class="math-display">f^{(t+1)} = \alpha \, S \, f^{(t)} + (1 - \alpha) \, y</div><p>donde <span class="math">S</span> reparte la sospecha de cada cuenta entre sus vecinas (normalizada por el grado de las dos, para que un nodo con cien vecinos no inunde a todos), <span class="math">y</span> vale 1 en las confirmadas y <span class="math">\alpha</span> dice cuánto se transmite. El término <span class="math">(1-\alpha)\,y</span> reinyecta la sospecha en las confirmadas en cada salto: sin él, todo se diluiría hasta quedar parejo. Con los saltos, <span class="math">f</span> converge a un valor fijo. Otra forma muy usada de lo mismo es el <b>PageRank personalizado</b> (<i>personalized PageRank</i>): el caminante del PageRank, cuando se aburre, en lugar de saltar a cualquier nodo vuelve siempre a una cuenta confirmada. En networkx es <code>pagerank</code> con el argumento <code>personalization</code>, y es lo que usa la práctica.</p></div><div class="lab" id="13-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Propagación de etiquetas paso a paso: marca dos cuentas como fraude y mira cómo la sospecha se extiende y se diluye en cada salto</h3></div><p class="hint">Las 28 cuentas del primer laboratorio, unidas directamente cuando comparten algo. Empiezan marcadas dos mulas, M2 y M7. Pulsa «Un salto más» y mira cómo se tiñen sus vecinas; la tabla dice cuánta sospecha llega, en promedio, a uno, dos, tres o más saltos. Marca otras cuentas con un clic, mueve α y el umbral de revisión, y compara cuántas mulas van a revisión y cuántas cuentas legítimas las acompañan.</p><style>
+[id="13-lab-3"] canvas{border:1px solid var(--line);max-width:760px;margin:0 auto;cursor:pointer}
+[id="13-lab-3"] .c13l3-saltos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+[id="13-lab-3"] .c13l3-saltos div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 6px;text-align:center}
+[id="13-lab-3"] .c13l3-saltos em{display:block;font:600 .7rem var(--f-display);font-style:normal;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+[id="13-lab-3"] .c13l3-saltos b{font-family:var(--f-mono)}
+</style>
+<div class="ctls">
+  <label class="ctl">Cuánto pasa a los vecinos en cada salto (α) <output id="c13l3-a-o"></output>
+    <input id="c13l3-a" type="range" min="0.5" max="0.95" step="0.05" value="0.8"></label>
+  <label class="ctl">Umbral para mandar a revisión (% de la sospecha más alta) <output id="c13l3-u-o"></output>
+    <input id="c13l3-u" type="range" min="5" max="60" step="5" value="20"></label>
+</div>
+<div class="btns" role="group" aria-label="Pasos de la propagación">
+  <button type="button" id="c13l3-salto" class="primary">Un salto más</button>
+  <button type="button" id="c13l3-diez">Diez saltos</button>
+  <button type="button" id="c13l3-cero">Volver al salto 0</button>
+  <button type="button" id="c13l3-limpiar">Quitar las marcas</button>
+</div>
+<p class="hint">Las 28 cuentas del primer laboratorio, ahora unidas directamente cuando comparten un teléfono, un dispositivo o una dirección, o cuando una le transfirió a la otra. Toca o haz clic en una cuenta para marcarla (o desmarcarla) como fraude confirmado.</p>
+<canvas id="c13l3-cv" role="img" aria-label="Las 28 cuentas simuladas de Banco Ejemplo unidas cuando comparten algo. Las cuentas marcadas como fraude confirmado tienen borde grueso; el color de cada cuenta es su sospecha, que se extiende salto a salto desde las marcadas. Las que superan el umbral llevan un anillo"></canvas>
+<div class="legend"><span>borde grueso: fraude confirmado</span><span>relleno más rojo: más sospecha</span><span>anillo: pasa el umbral, va a revisión</span><span>▲ sobre la cuenta: mula simulada (la respuesta)</span></div>
+<div class="readout texto" id="c13l3-out" aria-live="polite"></div></div><div class="prose"><p>Con M2 y M7 marcadas y <span class="math">\alpha = 0{,}8</span>, después de diez saltos las cuentas a un salto tienen en promedio el 73 % de la sospecha más alta; a dos saltos, el 12 %; a tres, el 5 %. Las 9 cuentas de los hogares y la oficina, sin ningún camino hacia una marcada, siguen en cero. Con <span class="math">\alpha = 0{,}5</span> la sospecha viaja menos: 65 %, 5 % y 1 %. Con el umbral en 20 %, a revisión van 9 cuentas, y las 9 son las mulas no marcadas y la recolectora. Si se baja el umbral a 10 %, entra una décima: V1, una víctima, que está a dos saltos porque le transfirió a una mula. Esa es la debilidad de la propagación: no distingue al que está cerca del fraude porque participa del que está cerca porque lo sufrió. La sospecha que propaga es una variable más, no un veredicto.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Centralidad, comunidades y propagación en la red de Banco Ejemplo</h3></div><p>Vas a construir una red simulada de Banco Ejemplo con 2.228 cuentas y unas 7.000 entidades, medir su centralidad, buscar comunidades con Louvain y propagar la sospecha desde dos fraudes confirmados. Entra a <code>datos-churn</code>, activa el entorno e instala networkx, que pesa unos pocos MB:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>cd $HOME\datos-churn</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install networkx</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/datos-churn</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install networkx</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Guarda este generador como <code>red_banco.py</code> dentro de <code>datos-churn</code>. Lo usan las dos prácticas del capítulo:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Red simulada de Banco Ejemplo: cuentas, teléfonos, dispositivos y direcciones (capítulo 13).</span>
+<span class="ln"></span>
+<span class="ln">Todo es inventado, con semilla fija. Hay hogares que comparten dirección, edificios</span>
+<span class="ln">con muchas cuentas en la misma dirección, pequeñas empresas cuyos empleados registran</span>
+<span class="ln">el teléfono de la oficina y redes de mulas que comparten teléfonos, dispositivos y</span>
+<span class="ln">direcciones falsas, y que pasan el dinero en cadena hasta una cuenta recolectora.</span>
+<span class="ln"></span>
+<span class="ln">    G, cuentas = red_banco()   # grafo de networkx y tabla de cuentas (pandas)</span>
+<span class="ln">"""</span>
+<span class="ln">import networkx as nx</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def red_banco(semilla=42, n_hogares=1100, n_anillos=14):</span>
+<span class="ln">    rng = np.random.default_rng(semilla)</span>
+<span class="ln">    G = nx.Graph()</span>
+<span class="ln">    filas = []</span>
+<span class="ln">    cont = {"C": 0, "T": 0, "D": 0, "A": 0}</span>
+<span class="ln"></span>
+<span class="ln">    def nuevo(tipo):</span>
+<span class="ln">        cont[tipo] += 1</span>
+<span class="ln">        nombre = f"{tipo}{cont[tipo]:04d}"</span>
+<span class="ln">        G.add_node(nombre, tipo={"C": "cuenta", "T": "telefono", "D": "dispositivo", "A": "direccion"}[tipo])</span>
+<span class="ln">        return nombre</span>
+<span class="ln"></span>
+<span class="ln">    def cuenta(anillo, rol, antiguedad, entradas, reenvio):</span>
+<span class="ln">        c = nuevo("C")</span>
+<span class="ln">        filas.append({"cuenta": c, "anillo": anillo, "rol": rol, "fraude": int(anillo &gt;= 0),</span>
+<span class="ln">                      "antiguedad_dias": int(antiguedad), "entradas_30d": int(entradas),</span>
+<span class="ln">                      "reenvio_24h": round(float(reenvio), 2)})</span>
+<span class="ln">        return c</span>
+<span class="ln"></span>
+<span class="ln">    # 1. Hogares legítimos: 1 a 4 cuentas con la misma dirección</span>
+<span class="ln">    legitimas = []</span>
+<span class="ln">    edificios = [nuevo("A") for _ in range(5)]          # direcciones sin número de apartamento</span>
+<span class="ln">    comercios = [nuevo("D") for _ in range(12)]         # computadoras de un negocio o un cibercafé</span>
+<span class="ln">    for _ in range(n_hogares):</span>
+<span class="ln">        tam = rng.choice([1, 2, 3, 4], p=[0.55, 0.25, 0.13, 0.07])</span>
+<span class="ln">        direccion = edificios[rng.integers(5)] if rng.random() &lt; 0.06 else nuevo("A")</span>
+<span class="ln">        tel_casa = nuevo("T")</span>
+<span class="ln">        tableta = nuevo("D") if tam &gt; 1 and rng.random() &lt; 0.4 else None</span>
+<span class="ln">        for _ in range(tam):</span>
+<span class="ln">            antig = rng.uniform(5, 365) if rng.random() &lt; 0.25 else rng.uniform(365, 4000)</span>
+<span class="ln">            c = cuenta(-1, "legitima", antig, rng.poisson(3), rng.beta(2, 5))</span>
+<span class="ln">            legitimas.append(c)</span>
+<span class="ln">            G.add_edge(c, direccion)</span>
+<span class="ln">            G.add_edge(c, tel_casa if rng.random() &lt; 0.15 else nuevo("T"))</span>
+<span class="ln">            G.add_edge(c, nuevo("D"))</span>
+<span class="ln">            if rng.random() &lt; 0.3:</span>
+<span class="ln">                G.add_edge(c, nuevo("D"))                 # un segundo equipo: la computadora</span>
+<span class="ln">            if rng.random() &lt; 0.05:</span>
+<span class="ln">                G.add_edge(c, comercios[rng.integers(len(comercios))])</span>
+<span class="ln">            if tableta:</span>
+<span class="ln">                G.add_edge(c, tableta)</span>
+<span class="ln">    # pequeñas empresas: empleados que registran el teléfono y la computadora de la oficina</span>
+<span class="ln">    for _ in range(10):</span>
+<span class="ln">        tel, pc, oficina = nuevo("T"), nuevo("D"), nuevo("A")</span>
+<span class="ln">        for _ in range(rng.integers(6, 26)):</span>
+<span class="ln">            c = cuenta(-1, "legitima", rng.uniform(30, 3000), rng.poisson(3), rng.beta(2, 5))</span>
+<span class="ln">            legitimas.append(c)</span>
+<span class="ln">            G.add_edge(c, tel if rng.random() &lt; 0.6 else nuevo("T"))</span>
+<span class="ln">            G.add_edge(c, pc if rng.random() &lt; 0.6 else nuevo("D"))</span>
+<span class="ln">            G.add_edge(c, oficina if rng.random() &lt; 0.4 else nuevo("A"))</span>
+<span class="ln">        for _ in range(8):                                # se pagan entre colegas</span>
+<span class="ln">            a, b = rng.choice(legitimas[-6:], 2, replace=False)</span>
+<span class="ln">            G.add_edge(a, b, tipo="transferencia")</span>
+<span class="ln">    # transferencias entre conocidos legítimos</span>
+<span class="ln">    for _ in range(400):</span>
+<span class="ln">        a, b = rng.choice(legitimas, 2, replace=False)</span>
+<span class="ln">        G.add_edge(a, b, tipo="transferencia")</span>
+<span class="ln"></span>
+<span class="ln">    # 2. Redes de mulas: comparten pocos teléfonos y dispositivos del reclutador</span>
+<span class="ln">    for k in range(n_anillos):</span>
+<span class="ln">        tam = int(rng.integers(6, 28))</span>
+<span class="ln">        tels = [nuevo("T") for _ in range(rng.integers(1, 4))]</span>
+<span class="ln">        dispos = [nuevo("D") for _ in range(rng.integers(1, 5))]</span>
+<span class="ln">        falsas = [nuevo("A") for _ in range(rng.integers(1, 4))]</span>
+<span class="ln">        recolectora = cuenta(k, "recolectora", rng.uniform(20, 400), rng.poisson(8), rng.beta(4, 3))</span>
+<span class="ln">        G.add_edge(recolectora, dispos[0])</span>
+<span class="ln">        cuidado = rng.uniform(0.3, 0.9)                   # unas redes se cuidan más que otras</span>
+<span class="ln">        mulas = []</span>
+<span class="ln">        for _ in range(tam - 1):</span>
+<span class="ln">            # la mitad abre una cuenta nueva; la otra presta la suya, que ya tenía años</span>
+<span class="ln">            antig = rng.exponential(120) + 5 if rng.random() &lt; 0.5 else rng.uniform(365, 3000)</span>
+<span class="ln">            m = cuenta(k, "mula", antig, rng.poisson(4), rng.beta(3, 4))</span>
+<span class="ln">            mulas.append(m)</span>
+<span class="ln">            if rng.random() &lt; cuidado:                    # entra desde un equipo del reclutador</span>
+<span class="ln">                G.add_edge(m, dispos[rng.integers(len(dispos))])</span>
+<span class="ln">            if rng.random() &lt; cuidado:</span>
+<span class="ln">                G.add_edge(m, tels[rng.integers(len(tels))])</span>
+<span class="ln">            if rng.random() &lt; 0.6:</span>
+<span class="ln">                G.add_edge(m, nuevo("T"))                 # su propio teléfono</span>
+<span class="ln">            G.add_edge(m, falsas[rng.integers(len(falsas))] if rng.random() &lt; 0.6 else nuevo("A"))</span>
+<span class="ln">            if rng.random() &lt; 0.5:</span>
+<span class="ln">                G.add_edge(m, nuevo("D"))                 # su propio teléfono inteligente</span>
+<span class="ln">        # el dinero en cadena: víctimas -&gt; mulas de primera capa -&gt; segunda capa -&gt; recolectora</span>
+<span class="ln">        capa1 = mulas[: len(mulas) // 2]</span>
+<span class="ln">        capa2 = mulas[len(mulas) // 2:] or capa1</span>
+<span class="ln">        for m in capa1:</span>
+<span class="ln">            if rng.random() &lt; 0.7:                        # una víctima le transfiere</span>
+<span class="ln">                G.add_edge(legitimas[rng.integers(len(legitimas))], m, tipo="transferencia")</span>
+<span class="ln">            G.add_edge(m, capa2[rng.integers(len(capa2))], tipo="transferencia")</span>
+<span class="ln">        for m in capa2:</span>
+<span class="ln">            G.add_edge(m, recolectora, tipo="transferencia")</span>
+<span class="ln"></span>
+<span class="ln">    cuentas = pd.DataFrame(filas).set_index("cuenta")</span>
+<span class="ln">    return G, cuentas</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 108 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Guarda este programa como <code>explorar_red.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 13: centralidad, comunidades y propagación en la red simulada de Banco Ejemplo."""</span>
+<span class="ln">import networkx as nx</span>
+<span class="ln">from networkx.algorithms.community import louvain_communities, modularity</span>
+<span class="ln"></span>
+<span class="ln">from red_banco import red_banco</span>
+<span class="ln"></span>
+<span class="ln">G, cuentas = red_banco(semilla=42)</span>
+<span class="ln">tipos = nx.get_node_attributes(G, "tipo")</span>
+<span class="ln">print(f"Nodos: {G.number_of_nodes()} · aristas: {G.number_of_edges()} · "</span>
+<span class="ln">      f"cuentas: {len(cuentas)} · en redes de mulas: {cuentas.fraude.sum()}")</span>
+<span class="ln">print(f"Componentes conectados: {nx.number_connected_components(G)} · "</span>
+<span class="ln">      f"el más grande tiene {len(max(nx.connected_components(G), key=len))} nodos")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def es_victima(n):</span>
+<span class="ln">    """Cuenta legítima que le transfirió a una mula."""</span>
+<span class="ln">    return cuentas.rol[n] == "legitima" and any(</span>
+<span class="ln">        G.edges[n, v].get("tipo") == "transferencia" and cuentas.fraude.get(v, 0) for v in G[n])</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def describir(n):</span>
+<span class="ln">    if tipos[n] == "cuenta":</span>
+<span class="ln">        return f"cuenta {cuentas.rol[n]}" + (" (víctima: le transfirió a una mula)" if es_victima(n) else "")</span>
+<span class="ln">    vec = [v for v in G[n] if tipos[v] == "cuenta"]</span>
+<span class="ln">    return f"{tipos[n]}, {sum(cuentas.fraude[v] for v in vec)} de sus {len(vec)} cuentas son mulas"</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># 1. Centralidad en toda la red: grado y PageRank</span>
+<span class="ln">pr = nx.pagerank(G, alpha=0.85)</span>
+<span class="ln">for nombre, medida in [("grado", dict(G.degree())), ("PageRank", pr)]:</span>
+<span class="ln">    print(f"\nTop 5 por {nombre} en toda la red:")</span>
+<span class="ln">    for n in sorted(medida, key=medida.get, reverse=True)[:5]:</span>
+<span class="ln">        print(f"  {n} {medida[n]:8.4f} · {describir(n)}")</span>
+<span class="ln"></span>
+<span class="ln"># 2. Comunidades con Louvain (con semilla: el resultado depende del orden en que visita los nodos)</span>
+<span class="ln">comunidades = louvain_communities(G, seed=42)</span>
+<span class="ln">print(f"\nLouvain: {len(comunidades)} comunidades · modularidad {modularity(G, comunidades):.3f}")</span>
+<span class="ln">filas = []</span>
+<span class="ln">for com in comunidades:</span>
+<span class="ln">    cs = [n for n in com if tipos[n] == "cuenta"]</span>
+<span class="ln">    if len(cs) &gt;= 6:</span>
+<span class="ln">        filas.append((cuentas.fraude[cs].mean(), len(cs), len(com), com))</span>
+<span class="ln">filas.sort(key=lambda f: f[0], reverse=True)</span>
+<span class="ln">print("Las 16 comunidades con 6 o más cuentas que tienen más mulas:")</span>
+<span class="ln">for frac, ncs, nn, _ in filas[:16]:</span>
+<span class="ln">    print(f"  {ncs:3} cuentas, {nn:3} nodos · {frac:4.0%} mulas")</span>
+<span class="ln">sospechosas = sum(1 for f in filas if f[0] &gt;= 0.4)</span>
+<span class="ln">print(f"De {len(filas)} comunidades con 6 o más cuentas, {sospechosas} tienen 40 % o más de mulas "</span>
+<span class="ln">      f"(hay {cuentas.anillo.max() + 1} redes simuladas)")</span>
+<span class="ln"></span>
+<span class="ln"># 3. Intermediación dentro de la comunidad más sospechosa, y qué pasa al quitar el primero</span>
+<span class="ln">S = G.subgraph(filas[0][3]).copy()</span>
+<span class="ln">inter = nx.betweenness_centrality(S)</span>
+<span class="ln">print(f"\nDentro de la comunidad más sospechosa ({len(S)} nodos), top 5 por intermediación:")</span>
+<span class="ln">for n in sorted(inter, key=inter.get, reverse=True)[:5]:</span>
+<span class="ln">    print(f"  {n} {inter[n]:.3f} · {describir(n)}")</span>
+<span class="ln">primero = max(inter, key=inter.get)</span>
+<span class="ln">S.remove_node(primero)</span>
+<span class="ln">partes = sorted(nx.connected_components(S), key=len, reverse=True)</span>
+<span class="ln">sueltas = sum(1 for p in partes[1:] for n in p if tipos[n] == "cuenta")</span>
+<span class="ln">print(f"Al quitar {primero}, la comunidad se parte en {len(partes)} pedazos y {sueltas} cuentas "</span>
+<span class="ln">      f"quedan separadas del grupo principal")</span>
+<span class="ln"></span>
+<span class="ln"># 4. Propagación: de dos fraudes confirmados a sus vecinos (PageRank personalizado)</span>
+<span class="ln">anillo0 = cuentas.index[cuentas.anillo == 0]</span>
+<span class="ln">semillas = list(anillo0[:2])</span>
+<span class="ln">pp = nx.pagerank(G, alpha=0.85, personalization={n: 1 for n in semillas})</span>
+<span class="ln">sospecha = cuentas.index.difference(semillas).to_series().map(pp).sort_values(ascending=False)</span>
+<span class="ln">top20 = sospecha.head(20)</span>
+<span class="ln">print(f"\nSemillas: {semillas} (una red de {len(anillo0)} cuentas)")</span>
+<span class="ln">print(f"De las 20 cuentas más sospechosas, {cuentas.fraude[top20.index].sum()} son mulas y "</span>
+<span class="ln">      f"{(cuentas.anillo[top20.index] == 0).sum()} son de la red de las semillas")</span>
+<span class="ln">for n in top20.index[:6]:</span>
+<span class="ln">    print(f"  {n}: sospecha {sospecha[n]:.4f} · {describir(n)}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 74 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="3" style="counter-reset:st 2"><li><span>Córrelo. Tarda unos segundos:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python explorar_red.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 explorar_red.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> la red tiene 9.232 nodos, 8.611 aristas y 2.228 cuentas, de las que 194 son mulas o recolectoras de 14 redes; está partida en 1.399 componentes, y el más grande tiene 4.309 nodos. Los cinco primeros por grado y por PageRank son direcciones de edificios y teléfonos o computadoras de oficinas, con 0 mulas. Louvain encuentra 1.449 comunidades con modularidad 0,980; de las 65 que tienen 6 o más cuentas, 12 tienen 40 % o más de mulas (la más sospechosa, 79 %), y después de las 14 primeras la proporción cae a 4 %. Dentro de la más sospechosa, el primero por intermediación es C1877, una víctima, el puente entre la red y su hogar; quitarla separa 3 cuentas. Desde dos cuentas confirmadas, el PageRank personalizado pone entre las 20 más sospechosas a 19 mulas de esa misma red y una víctima. Con otra versión de networkx, las comunidades pueden cambiar un poco.</p></div></section>
+<section><h2>Características de grafo para un modelo: grado, vecinos marcados, tamaño de la comunidad y su lugar en un ensamble de árboles</h2><div class="analogia"><b>Imagínalo así</b><p>Un médico no diagnostica solo con tu temperatura: pregunta también si alguien en tu casa está enfermo, dónde trabajas y con quién viajaste. Esas preguntas no son sobre ti, sino sobre tu entorno, y a veces dicen más que el termómetro.</p></div><div class="prose"><p>El modelo que decide cada día necesita una tabla: una fila por cuenta y una columna por variable. Las <b>características de grafo</b> (<i>graph features</i>) son columnas que resumen el entorno de cada cuenta en la red. Aurora usa nueve, en tres familias:</p><div class="tbl"><table><thead><tr><th>Familia</th><th>Variables</th><th>Qué pregunta</th></tr></thead><tbody><tr><td>Vecindario inmediato</td><td><code>grado</code>, <code>max_cuentas_telefono</code>, <code>max_cuentas_dispositivo</code>, <code>max_cuentas_direccion</code></td><td>¿Con cuántas cosas se conecta y cuántas otras cuentas cuelgan de su teléfono, su dispositivo o su dirección?</td></tr><tr><td>A dos saltos</td><td><code>vecinos_2_saltos</code>, <code>vecinos_marcados</code></td><td>¿Cuántas cuentas comparten algo con ella, y cuántas de esas ya se confirmaron como fraude?</td></tr><tr><td>Toda la red</td><td><code>pagerank</code>, <code>tam_comunidad</code></td><td>¿Qué tan central es y de qué tamaño es la comunidad donde la pone Louvain?</td></tr></tbody></table></div><p>Junto a ellas van las variables de siempre de la cuenta: su antigüedad, cuántas transferencias recibió en 30 días y qué fracción reenvió en menos de 24 horas. Con todo eso, el modelo es el de siempre: un <b>boosting</b> como el del capítulo 07, <code>HistGradientBoostingClassifier</code>, que no necesita escalar las variables, toma escalones como «más de 5 cuentas en el mismo celular» y combina variables que por separado dicen poco.</p><p><code>vecinos_marcados</code> es distinta de las otras: usa <b>etiquetas</b>: cuenta cuántas vecinas a dos saltos ya están confirmadas como fraude. Es la más poderosa y la más peligrosa, porque mezcla la respuesta con la pregunta. Si al calcularla para una cuenta de prueba se cuentan las etiquetas de otras cuentas de prueba, se filtra la respuesta, la fuga de datos del capítulo 04 con otro disfraz. La regla es la de los pipelines del <a href="10-variables-y-pipelines.html">capítulo 10</a>: todo lo que aprende de las etiquetas se calcula solo con las de entrenamiento, dentro de cada pliegue. La práctica lo hace así, y aun así, como se verá en la última sección, no alcanza.</p></div><div class="ml"><b>En la práctica</b><p><b>De la pared de hilos a la cola de los analistas.</b> En un equipo antifraude, el grafo vive en una base de datos de grafos que se actualiza con cada cuenta, teléfono y transferencia. Cada noche se recalculan las variables de grafo y se guardan donde el modelo las busca (un almacén de características, en <a href="https://aaramirez.github.io/mlops/temario.html" target="_blank" rel="noopener">IA en producción (MLOps)</a>). Las cuentas de más riesgo llegan a la cola de los analistas con su vecindario dibujado: el celular compartido, las otras doce cuentas y las tres ya confirmadas. La regla, la decisión de bloquear y el trabajo del analista son del motor antifraude, el tema de <a href="https://aaramirez.github.io/antifraude/temario.html" target="_blank" rel="noopener">Motores antifraude</a>.</p></div></section>
+<section><h2>Redes de mulas y anillos de fraude: el dinero en cadena y los siniestros que chocan siempre entre sí</h2><div class="analogia"><b>Imagínalo así</b><p>Para que nadie siga una pelota de un lado al otro de la cancha, se la pasan entre muchos jugadores, rápido y en zigzag. Al final, el que patea al arco no es el que la recibió primero, y desde la tribuna cuesta reconstruir el camino.</p></div><div class="prose"><p>Una <b>red de mulas</b> mueve dinero robado en cadena. La víctima, engañada con una llamada falsa o una inversión milagrosa, transfiere a una mula de primera capa. Esa mula se queda con su comisión y reenvía el resto, en horas, a otra mula, y así una o dos capas más hasta una <b>cuenta recolectora</b> (<i>collector account</i>), desde donde se retira el dinero o se cambia a otra moneda. Cada salto borra el rastro y reparte el riesgo. En el grafo deja tres huellas: transferencias que entran y salen el mismo día, cuentas que cuelgan de los mismos pocos teléfonos y dispositivos del reclutador, y direcciones repetidas que no existen. Lo que hace el banco para detener el lavado, y lo que exige la regulación, es el tema de <a href="https://aaramirez.github.io/prevencion-de-lavado/temario.html" target="_blank" rel="noopener">Prevención de lavado y sanciones</a>.</p><p>Un <b>anillo de siniestros</b> fabrica choques. Las mismas personas se turnan para ser asegurado y tercero, o chocan a propósito a desconocidos, y cada siniestro pasa por el mismo taller, que infla la reparación, y por la misma clínica, que certifica lesiones. Mirado de a uno, cada siniestro parece normal; en el grafo, no. Cómo se tramita un siniestro y dónde se lo investiga está en <a href="https://aaramirez.github.io/siniestros/temario.html" target="_blank" rel="noopener">Siniestros</a>.</p></div><figure class="fig fig-esquema" id="13-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:760px" role="img" aria-label="Dos fraudes con la misma forma. Arriba, una red de mulas: dos víctimas transfieren a tres mulas de primera capa, que reenvían a dos mulas de segunda capa, que pasan todo a la cuenta recolectora, de donde se retira el dinero; el celular del reclutador y una dirección falsa unen a casi todas las mulas. Abajo, un anillo de siniestros: siete personas unidas por choques repetidos entre ellas, todas con el mismo taller y casi todas con la misma clínica; al lado, dos choques reales entre desconocidos, cada uno con su taller">
+<defs><marker id="c13d4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="26" class="t t-xs t-b">RED DE MULAS · BANCO EJEMPLO: EL DINERO EN CADENA</text>
+<rect x="12" y="36" width="876" height="192" rx="10" class="caja"/>
+<text x="70" y="58" class="t t-s t-b" text-anchor="middle">víctimas</text>
+<text x="250" y="58" class="t t-s t-b" text-anchor="middle">mulas, 1.ª capa</text>
+<text x="430" y="58" class="t t-s t-b" text-anchor="middle">mulas, 2.ª capa</text>
+<text x="610" y="58" class="t t-s t-b" text-anchor="middle">recolectora</text>
+<line x1="250" y1="84" x2="340" y2="210" class="ln ln-d"/>
+<line x1="250" y1="128" x2="340" y2="210" class="ln ln-d"/>
+<line x1="250" y1="172" x2="340" y2="210" class="ln ln-d"/>
+<line x1="430" y1="106" x2="340" y2="210" class="ln ln-d"/>
+<line x1="430" y1="152" x2="340" y2="210" class="ln ln-d"/>
+<line x1="250" y1="84" x2="520" y2="210" class="ln ln-d"/>
+<line x1="250" y1="172" x2="520" y2="210" class="ln ln-d"/>
+<line x1="430" y1="152" x2="520" y2="210" class="ln ln-d"/>
+<path d="M86 91L232 85" class="ln" style="stroke-width:2" marker-end="url(#c13d4-m)"/>
+<path d="M86 163L232 171" class="ln" style="stroke-width:2" marker-end="url(#c13d4-m)"/>
+<path d="M266 86L412 104" class="ln" style="stroke-width:2" marker-end="url(#c13d4-m)"/>
+<path d="M266 126L412 108" class="ln" style="stroke-width:2" marker-end="url(#c13d4-m)"/>
+<path d="M266 170L412 154" class="ln" style="stroke-width:2" marker-end="url(#c13d4-m)"/>
+<path d="M446 108L592 126" class="ln" style="stroke-width:2" marker-end="url(#c13d4-m)"/>
+<path d="M446 150L592 130" class="ln" style="stroke-width:2" marker-end="url(#c13d4-m)"/>
+<circle cx="70" cy="92" r="15" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>
+<text x="70" y="96" class="t t-xs t-b" text-anchor="middle">V1</text>
+<circle cx="70" cy="162" r="15" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>
+<text x="70" y="166" class="t t-xs t-b" text-anchor="middle">V2</text>
+<circle cx="250" cy="84" r="15" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="250" y="88" class="t t-xs t-b" text-anchor="middle">M1</text>
+<circle cx="250" cy="128" r="15" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="250" y="132" class="t t-xs t-b" text-anchor="middle">M2</text>
+<circle cx="250" cy="172" r="15" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="250" y="176" class="t t-xs t-b" text-anchor="middle">M3</text>
+<circle cx="430" cy="106" r="15" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="430" y="110" class="t t-xs t-b" text-anchor="middle">M4</text>
+<circle cx="430" cy="152" r="15" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="430" y="156" class="t t-xs t-b" text-anchor="middle">M5</text>
+<circle cx="610" cy="128" r="15" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="610" y="132" class="t t-xs t-b" text-anchor="middle">R</text>
+<polygon points="340,197 353,210 340,223 327,210" class="c-tra"/>
+<text x="360" y="214" class="t t-s k-tra t-b">celular del reclutador</text>
+<polygon points="520,197 532,218 508,218" class="c-fis"/>
+<text x="538" y="214" class="t t-s k-fis t-b">dirección falsa</text>
+<path d="M628 128H700" class="ln" style="stroke-width:2" marker-end="url(#c13d4-m)"/>
+<text x="710" y="104" class="t t-s t-b">retiro en efectivo</text>
+<text x="710" y="122" class="t t-s t-b">o cambio de moneda</text>
+<text x="710" y="150" class="t t-s">en horas, no en días:</text>
+<text x="710" y="166" class="t t-s">cada salto borra el rastro</text>
+<text x="70" y="214" class="t t-s t-m" text-anchor="middle">→ transferencia</text>
+<text x="20" y="258" class="t t-xs t-b">ANILLO DE SINIESTROS · SEGUROS EJEMPLO: LOS QUE CHOCAN SIEMPRE ENTRE SÍ</text>
+<rect x="12" y="268" width="876" height="190" rx="10" class="caja"/>
+<line x1="240" y1="300" x2="440" y2="320" class="ln"/>
+<line x1="240" y1="300" x2="440" y2="410" class="ln ln-d"/>
+<line x1="288" y1="323" x2="440" y2="320" class="ln"/>
+<line x1="288" y1="323" x2="440" y2="410" class="ln ln-d"/>
+<line x1="300" y1="376" x2="440" y2="320" class="ln"/>
+<line x1="300" y1="376" x2="440" y2="410" class="ln ln-d"/>
+<line x1="267" y1="418" x2="440" y2="320" class="ln"/>
+<line x1="213" y1="418" x2="440" y2="320" class="ln"/>
+<line x1="213" y1="418" x2="440" y2="410" class="ln ln-d"/>
+<line x1="180" y1="376" x2="440" y2="320" class="ln"/>
+<line x1="180" y1="376" x2="440" y2="410" class="ln ln-d"/>
+<line x1="192" y1="323" x2="440" y2="320" class="ln"/>
+<line x1="240" y1="300" x2="300" y2="376" style="stroke:var(--warm);stroke-width:5.5"/>
+<line x1="288" y1="323" x2="213" y2="418" style="stroke:var(--warm);stroke-width:5.5"/>
+<line x1="300" y1="376" x2="180" y2="376" style="stroke:var(--warm);stroke-width:3.5"/>
+<line x1="267" y1="418" x2="192" y2="323" style="stroke:var(--warm);stroke-width:5.5"/>
+<line x1="240" y1="300" x2="213" y2="418" style="stroke:var(--warm);stroke-width:3.5"/>
+<line x1="288" y1="323" x2="192" y2="323" style="stroke:var(--warm);stroke-width:3.5"/>
+<line x1="267" y1="418" x2="180" y2="376" style="stroke:var(--warm);stroke-width:3.5"/>
+<circle cx="240" cy="300" r="11" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<circle cx="288" cy="323" r="11" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<circle cx="300" cy="376" r="11" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<circle cx="267" cy="418" r="11" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<circle cx="213" cy="418" r="11" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<circle cx="180" cy="376" r="11" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<circle cx="192" cy="323" r="11" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<rect x="427" y="307" width="26" height="26" rx="3" class="c-red"/>
+<text x="460" y="324" class="t t-s t-b k-red">el mismo taller</text>
+<polygon points="440,397 453,410 440,423 427,410" class="c-tra"/>
+<text x="460" y="414" class="t t-s t-b k-tra">la misma clínica</text>
+<text x="30" y="296" class="t t-s">7 personas · 10 choques</text>
+<text x="30" y="312" class="t t-s">entre ellas en un mes</text>
+<text x="30" y="440" class="t t-s t-m">línea más gruesa: choque repetido</text>
+<line x1="620" y1="330" x2="700" y2="330" style="stroke:var(--ink);stroke-width:2.5"/>
+<line x1="620" y1="330" x2="600" y2="400" class="ln"/>
+<rect x="590" y="390" width="20" height="20" rx="3" class="c-red"/>
+<line x1="700" y1="330" x2="720" y2="400" class="ln"/>
+<rect x="710" y="390" width="20" height="20" rx="3" class="c-red"/>
+<circle cx="620" cy="330" r="10" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>
+<circle cx="700" cy="330" r="10" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>
+<line x1="760" y1="330" x2="840" y2="330" style="stroke:var(--ink);stroke-width:2.5"/>
+<line x1="760" y1="330" x2="740" y2="400" class="ln"/>
+<rect x="730" y="390" width="20" height="20" rx="3" class="c-red"/>
+<line x1="840" y1="330" x2="860" y2="400" class="ln"/>
+<rect x="850" y="390" width="20" height="20" rx="3" class="c-red"/>
+<circle cx="760" cy="330" r="10" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>
+<circle cx="840" cy="330" r="10" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>
+<text x="730" y="296" class="t t-s t-b" text-anchor="middle">choques reales entre desconocidos</text>
+<text x="730" y="440" class="t t-s t-m" text-anchor="middle">un choque, dos personas, cada una a su taller</text>
+</svg></div><figcaption><b>Dos fraudes, la misma forma.</b> Arriba, el dinero en cadena de una red de mulas, de izquierda a derecha: dos víctimas transfieren a tres mulas de primera capa, que reenvían a dos de segunda capa, que pasan todo a la recolectora; debajo, el celular del reclutador y una dirección falsa unen a casi todas las mulas. Abajo, un anillo de siniestros: siete personas unidas por choques repetidos (líneas gruesas), todas colgando del mismo taller y de la misma clínica, junto a dos choques reales entre desconocidos que van a talleres distintos.</figcaption></figure><div class="prose"><p>Las dos formas traen un problema al validar: los miembros de un grupo se parecen mucho entre sí. Comparten teléfono, taller, dirección, comunidad y vecinos marcados. Un modelo que vio a seis mulas de una red reconoce a la séptima sin haber aprendido nada sobre las mulas en general.</p></div></section>
+<section><h2>Validar sin fugas cuando los datos están conectados: partir por comunidad y por tiempo</h2><div class="analogia"><b>Imagínalo así</b><p>Si un profesor toma un examen de diez preguntas y antes reparte ocho resueltas, los alumnos que memorizaron sacan buena nota sin entender nada. Para saber si aprendieron, el examen tiene que traer problemas que nadie vio, no los mismos con otros números.</p></div><div class="prose"><p>El capítulo 04 lo mostró con el historial de clientes: si el mismo cliente aparece en varias filas, partir al azar pone al cliente de los dos lados, y el modelo lo reconoce en vez de predecir. En un grafo pasa lo mismo, pero el «cliente repetido» es la red entera. Si se parte al azar, casi todas las mulas de prueba tienen compañeras de su misma red en el entrenamiento: el modelo conoce su celular, su dirección falsa, el tamaño exacto de su comunidad y, sobre todo, sus vecinas ya marcadas. Eso no es lo que va a pasar en producción, donde lo que importa es detectar una red <b>nueva</b>, de la que todavía no se confirmó a nadie.</p><p>La partición que imita eso es la <b>partición por comunidad</b> (<i>community-based split</i>): se detectan las comunidades con todo el grafo (sin etiquetas, así que no hay fuga) y se pasan como grupos a <code>GroupKFold</code>, para que cada comunidad quede entera de un solo lado. En la prueba solo hay redes que el modelo nunca vio.</p></div><figure class="fig fig-comparacion" id="13-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:760px" role="img" aria-label="Al azar o por comunidad. Arriba a la izquierda, tres redes partidas al azar: las cuentas de prueba quedan mezcladas con compañeras de entrenamiento de su misma red, y cada mula de prueba tiene en promedio 6,9 vecinas ya marcadas. Arriba a la derecha, partidas por comunidad: una red entera queda en la prueba y sus mulas no tienen ninguna vecina marcada. Abajo, el AUC de tres modelos con cada partición: solo variables de la cuenta, 0,771 al azar y 0,760 por comunidad; con variables de grafo, 0,998 y 0,729; con grafo sin vecinos marcados, 0,995 y 0,952">
+<text x="20" y="26" class="t t-xs t-b">PARTICIÓN AL AZAR</text>
+<rect x="12" y="36" width="430" height="216" rx="10" class="caja"/>
+<line x1="130" y1="110" x2="111" y2="138" class="ln"/>
+<line x1="130" y1="110" x2="73" y2="138" class="ln"/>
+<line x1="130" y1="110" x2="111" y2="82" class="ln"/>
+<line x1="111" y1="138" x2="73" y2="138" class="ln"/>
+<line x1="111" y1="138" x2="54" y2="110" class="ln"/>
+<line x1="73" y1="138" x2="54" y2="110" class="ln"/>
+<line x1="73" y1="138" x2="73" y2="82" class="ln"/>
+<line x1="54" y1="110" x2="73" y2="82" class="ln"/>
+<line x1="54" y1="110" x2="111" y2="82" class="ln"/>
+<line x1="73" y1="82" x2="111" y2="82" class="ln"/>
+<text x="92" y="114" class="t t-xs t-m" text-anchor="middle">red 1</text>
+<line x1="233" y1="177" x2="195" y2="178" class="ln"/>
+<line x1="233" y1="177" x2="174" y2="152" class="ln"/>
+<line x1="233" y1="177" x2="250" y2="148" class="ln"/>
+<line x1="195" y1="178" x2="174" y2="152" class="ln"/>
+<line x1="195" y1="178" x2="191" y2="123" class="ln"/>
+<line x1="174" y1="152" x2="191" y2="123" class="ln"/>
+<line x1="174" y1="152" x2="229" y2="122" class="ln"/>
+<line x1="191" y1="123" x2="229" y2="122" class="ln"/>
+<line x1="191" y1="123" x2="250" y2="148" class="ln"/>
+<line x1="229" y1="122" x2="250" y2="148" class="ln"/>
+<text x="212" y="154" class="t t-xs t-m" text-anchor="middle">red 2</text>
+<line x1="316" y1="129" x2="294" y2="103" class="ln"/>
+<line x1="316" y1="129" x2="310" y2="74" class="ln"/>
+<line x1="316" y1="129" x2="354" y2="126" class="ln"/>
+<line x1="294" y1="103" x2="310" y2="74" class="ln"/>
+<line x1="294" y1="103" x2="348" y2="71" class="ln"/>
+<line x1="310" y1="74" x2="348" y2="71" class="ln"/>
+<line x1="310" y1="74" x2="370" y2="97" class="ln"/>
+<line x1="348" y1="71" x2="370" y2="97" class="ln"/>
+<line x1="348" y1="71" x2="354" y2="126" class="ln"/>
+<line x1="370" y1="97" x2="354" y2="126" class="ln"/>
+<text x="332" y="104" class="t t-xs t-m" text-anchor="middle">red 3</text>
+<circle cx="130" cy="110" r="10" class="c-red"/>
+<circle cx="111" cy="138" r="10" class="c-fis"/>
+<circle cx="73" cy="138" r="10" class="c-red"/>
+<circle cx="54" cy="110" r="10" class="c-red"/>
+<circle cx="73" cy="82" r="10" class="c-fis"/>
+<circle cx="111" cy="82" r="10" class="c-red"/>
+<circle cx="233" cy="177" r="10" class="c-red"/>
+<circle cx="195" cy="178" r="10" class="c-red"/>
+<circle cx="174" cy="152" r="10" class="c-fis"/>
+<circle cx="191" cy="123" r="10" class="c-red"/>
+<circle cx="229" cy="122" r="10" class="c-red"/>
+<circle cx="250" cy="148" r="10" class="c-red"/>
+<circle cx="316" cy="129" r="10" class="c-fis"/>
+<circle cx="294" cy="103" r="10" class="c-red"/>
+<circle cx="310" cy="74" r="10" class="c-red"/>
+<circle cx="348" cy="71" r="10" class="c-fis"/>
+<circle cx="370" cy="97" r="10" class="c-red"/>
+<circle cx="354" cy="126" r="10" class="c-red"/>
+<text x="26" y="214" class="t t-s">Cada red queda de los dos lados.</text>
+<text x="26" y="234" class="t t-s t-b">Mula de prueba: 6,9 vecinas ya marcadas</text>
+<text x="466" y="26" class="t t-xs t-b">PARTICIÓN POR COMUNIDAD (GroupKFold)</text>
+<rect x="458" y="36" width="430" height="216" rx="10" class="caja"/>
+<line x1="576" y1="110" x2="557" y2="138" class="ln"/>
+<line x1="576" y1="110" x2="519" y2="138" class="ln"/>
+<line x1="576" y1="110" x2="557" y2="82" class="ln"/>
+<line x1="557" y1="138" x2="519" y2="138" class="ln"/>
+<line x1="557" y1="138" x2="500" y2="110" class="ln"/>
+<line x1="519" y1="138" x2="500" y2="110" class="ln"/>
+<line x1="519" y1="138" x2="519" y2="82" class="ln"/>
+<line x1="500" y1="110" x2="519" y2="82" class="ln"/>
+<line x1="500" y1="110" x2="557" y2="82" class="ln"/>
+<line x1="519" y1="82" x2="557" y2="82" class="ln"/>
+<text x="538" y="114" class="t t-xs t-m" text-anchor="middle">red 1</text>
+<line x1="679" y1="177" x2="641" y2="178" class="ln"/>
+<line x1="679" y1="177" x2="620" y2="152" class="ln"/>
+<line x1="679" y1="177" x2="696" y2="148" class="ln"/>
+<line x1="641" y1="178" x2="620" y2="152" class="ln"/>
+<line x1="641" y1="178" x2="637" y2="123" class="ln"/>
+<line x1="620" y1="152" x2="637" y2="123" class="ln"/>
+<line x1="620" y1="152" x2="675" y2="122" class="ln"/>
+<line x1="637" y1="123" x2="675" y2="122" class="ln"/>
+<line x1="637" y1="123" x2="696" y2="148" class="ln"/>
+<line x1="675" y1="122" x2="696" y2="148" class="ln"/>
+<text x="658" y="154" class="t t-xs t-m" text-anchor="middle">red 2</text>
+<line x1="762" y1="129" x2="740" y2="103" class="ln"/>
+<line x1="762" y1="129" x2="756" y2="74" class="ln"/>
+<line x1="762" y1="129" x2="800" y2="126" class="ln"/>
+<line x1="740" y1="103" x2="756" y2="74" class="ln"/>
+<line x1="740" y1="103" x2="794" y2="71" class="ln"/>
+<line x1="756" y1="74" x2="794" y2="71" class="ln"/>
+<line x1="756" y1="74" x2="816" y2="97" class="ln"/>
+<line x1="794" y1="71" x2="816" y2="97" class="ln"/>
+<line x1="794" y1="71" x2="800" y2="126" class="ln"/>
+<line x1="816" y1="97" x2="800" y2="126" class="ln"/>
+<text x="778" y="104" class="t t-xs t-m" text-anchor="middle">red 3</text>
+<circle cx="576" cy="110" r="10" class="c-red"/>
+<circle cx="557" cy="138" r="10" class="c-red"/>
+<circle cx="519" cy="138" r="10" class="c-red"/>
+<circle cx="500" cy="110" r="10" class="c-red"/>
+<circle cx="519" cy="82" r="10" class="c-red"/>
+<circle cx="557" cy="82" r="10" class="c-red"/>
+<circle cx="679" cy="177" r="10" class="c-fis"/>
+<circle cx="641" cy="178" r="10" class="c-fis"/>
+<circle cx="620" cy="152" r="10" class="c-fis"/>
+<circle cx="637" cy="123" r="10" class="c-fis"/>
+<circle cx="675" cy="122" r="10" class="c-fis"/>
+<circle cx="696" cy="148" r="10" class="c-fis"/>
+<circle cx="762" cy="129" r="10" class="c-red"/>
+<circle cx="740" cy="103" r="10" class="c-red"/>
+<circle cx="756" cy="74" r="10" class="c-red"/>
+<circle cx="794" cy="71" r="10" class="c-red"/>
+<circle cx="816" cy="97" r="10" class="c-red"/>
+<circle cx="800" cy="126" r="10" class="c-red"/>
+<text x="472" y="214" class="t t-s">La red 2 entera va a la prueba.</text>
+<text x="472" y="234" class="t t-s t-b">Mula de prueba: 0 vecinas marcadas</text>
+<circle cx="26" cy="270" r="7" class="c-red"/><text x="40" y="274" class="t t-s">entrenamiento</text>
+<circle cx="146" cy="270" r="7" class="c-fis"/><text x="160" y="274" class="t t-s">prueba</text>
+<text x="20" y="306" class="t t-xs t-b">AUC DEL MISMO BOOSTING (PRÁCTICA DE ESTA SECCIÓN)</text>
+<rect x="12" y="316" width="876" height="172" rx="10" class="caja"/>
+<line x1="270" y1="330" x2="270" y2="458" class="ln" style="stroke-dasharray:2 3"/>
+<text x="270" y="476" class="t t-xs" text-anchor="middle">0,5</text>
+<line x1="362" y1="330" x2="362" y2="458" class="ln" style="stroke-dasharray:2 3"/>
+<text x="362" y="476" class="t t-xs" text-anchor="middle">0,6</text>
+<line x1="454" y1="330" x2="454" y2="458" class="ln" style="stroke-dasharray:2 3"/>
+<text x="454" y="476" class="t t-xs" text-anchor="middle">0,7</text>
+<line x1="546" y1="330" x2="546" y2="458" class="ln" style="stroke-dasharray:2 3"/>
+<text x="546" y="476" class="t t-xs" text-anchor="middle">0,8</text>
+<line x1="638" y1="330" x2="638" y2="458" class="ln" style="stroke-dasharray:2 3"/>
+<text x="638" y="476" class="t t-xs" text-anchor="middle">0,9</text>
+<line x1="730" y1="330" x2="730" y2="458" class="ln" style="stroke-dasharray:2 3"/>
+<text x="730" y="476" class="t t-xs" text-anchor="middle">1,0</text>
+<text x="24" y="352" class="t t-s t-b">Solo variables de la cuenta</text>
+<rect x="270" y="336" width="249" height="14" rx="2" class="c-red"/>
+<text x="525" y="347" class="t t-s t-mono">0,771 al azar</text>
+<rect x="270" y="353" width="239" height="14" rx="2" class="c-fis"/>
+<text x="515" y="364" class="t t-s t-mono">0,760 por comunidad</text>
+<text x="24" y="394" class="t t-s t-b">Con variables de grafo</text>
+<rect x="270" y="378" width="458" height="14" rx="2" class="c-red"/>
+<text x="734" y="389" class="t t-s t-mono">0,998 al azar</text>
+<rect x="270" y="395" width="211" height="14" rx="2" class="c-fis"/>
+<text x="487" y="406" class="t t-s t-mono">0,729 por comunidad</text>
+<text x="24" y="436" class="t t-s t-b">Grafo sin vecinos marcados</text>
+<rect x="270" y="420" width="455" height="14" rx="2" class="c-red"/>
+<text x="731" y="431" class="t t-s t-mono">0,995 al azar</text>
+<rect x="270" y="437" width="416" height="14" rx="2" class="c-fis"/>
+<text x="692" y="448" class="t t-s t-mono">0,952 por comunidad</text>
+</svg></div><figcaption><b>Al azar o por comunidad.</b> A la izquierda, la misma red partida al azar: las cuentas de prueba (en ámbar) quedan rodeadas de compañeras de entrenamiento (en azul), y cada mula de prueba tiene en promedio 6,9 vecinas ya marcadas. A la derecha, partida por comunidad: cada red queda entera de un lado, y las mulas de prueba no tienen ninguna vecina marcada. Abajo, el AUC de los mismos modelos con cada partición, con las cifras de la práctica de esta sección.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Variables de grafo en un boosting, validado al azar y por comunidad</h3></div><p>Vas a entrenar el mismo boosting con y sin variables de grafo, y a validarlo de dos maneras: con pliegues al azar y con pliegues por comunidad de Louvain. La variable <code>vecinos_marcados</code> se calcula dentro de cada pliegue, solo con las etiquetas de entrenamiento. Necesitas <code>red_banco.py</code> de la práctica anterior en la misma carpeta y el entorno activo. Tarda menos de un minuto.</p><ol class="steps"><li><span>Guarda este programa como <code>modelo_grafo.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 13: variables de grafo en un boosting, validado al azar y por comunidad."""</span>
+<span class="ln">import networkx as nx</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln">from networkx.algorithms.community import louvain_communities</span>
+<span class="ln">from sklearn.ensemble import HistGradientBoostingClassifier</span>
+<span class="ln">from sklearn.metrics import average_precision_score, roc_auc_score</span>
+<span class="ln">from sklearn.model_selection import GroupKFold, StratifiedKFold</span>
+<span class="ln"></span>
+<span class="ln">from red_banco import red_banco</span>
+<span class="ln"></span>
+<span class="ln">G, cuentas = red_banco(semilla=42)</span>
+<span class="ln">tipos = nx.get_node_attributes(G, "tipo")</span>
+<span class="ln">y = cuentas.fraude</span>
+<span class="ln"></span>
+<span class="ln"># 1. Variables de grafo que no usan etiquetas: se calculan una vez para todas las cuentas</span>
+<span class="ln">def cuentas_en(n):</span>
+<span class="ln">    return sum(1 for v in G[n] if tipos[v] == "cuenta")</span>
+<span class="ln"></span>
+<span class="ln">def vecinos_cuenta(c):</span>
+<span class="ln">    """Cuentas a dos saltos: comparten teléfono, dispositivo o dirección, o se transfirieron."""</span>
+<span class="ln">    vec = set()</span>
+<span class="ln">    for v in G[c]:</span>
+<span class="ln">        if tipos[v] == "cuenta":</span>
+<span class="ln">            vec.add(v)</span>
+<span class="ln">        else:</span>
+<span class="ln">            vec.update(w for w in G[v] if tipos[w] == "cuenta")</span>
+<span class="ln">    vec.discard(c)</span>
+<span class="ln">    return vec</span>
+<span class="ln"></span>
+<span class="ln">comunidad = {}</span>
+<span class="ln">for i, com in enumerate(louvain_communities(G, seed=42)):</span>
+<span class="ln">    for n in com:</span>
+<span class="ln">        comunidad[n] = i</span>
+<span class="ln">grupos = np.array([comunidad[c] for c in cuentas.index])</span>
+<span class="ln">tam_com = pd.Series(grupos).map(pd.Series(grupos).value_counts())      # cuentas en su comunidad</span>
+<span class="ln">pr = nx.pagerank(G)</span>
+<span class="ln">vecinos = {c: vecinos_cuenta(c) for c in cuentas.index}</span>
+<span class="ln"></span>
+<span class="ln">X = cuentas[["antiguedad_dias", "entradas_30d", "reenvio_24h"]].copy()</span>
+<span class="ln">X["grado"] = [G.degree(c) for c in cuentas.index]</span>
+<span class="ln">for tipo in ["telefono", "dispositivo", "direccion"]:</span>
+<span class="ln">    X[f"max_cuentas_{tipo}"] = [max([cuentas_en(v) for v in G[c] if tipos[v] == tipo], default=0)</span>
+<span class="ln">                                for c in cuentas.index]</span>
+<span class="ln">X["vecinos_2_saltos"] = [len(vecinos[c]) for c in cuentas.index]</span>
+<span class="ln">X["pagerank"] = [pr[c] * 1e4 for c in cuentas.index]</span>
+<span class="ln">X["tam_comunidad"] = tam_com.values</span>
+<span class="ln">TABULARES = ["antiguedad_dias", "entradas_30d", "reenvio_24h"]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># 2. La variable que usa etiquetas: vecinos ya marcados como fraude, SOLO con las etiquetas de entrenamiento</span>
+<span class="ln">def vecinos_marcados(marcadas):</span>
+<span class="ln">    return np.array([len(vecinos[c] &amp; marcadas) for c in cuentas.index])</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def validar(columnas, particion, con_marcados, nombre):</span>
+<span class="ln">    probs = np.zeros(len(y))</span>
+<span class="ln">    for ent, pru in particion:</span>
+<span class="ln">        marcadas = set(cuentas.index[ent][y.iloc[ent] == 1])        # lo que el banco ya confirmó</span>
+<span class="ln">        Xf = X[columnas].copy()</span>
+<span class="ln">        if con_marcados:</span>
+<span class="ln">            Xf["vecinos_marcados"] = vecinos_marcados(marcadas)</span>
+<span class="ln">        modelo = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, random_state=42)</span>
+<span class="ln">        modelo.fit(Xf.iloc[ent], y.iloc[ent])</span>
+<span class="ln">        probs[pru] = modelo.predict_proba(Xf.iloc[pru])[:, 1]</span>
+<span class="ln">    print(f"{nombre:&lt;52} AUC {roc_auc_score(y, probs):.3f} · precisión promedio "</span>
+<span class="ln">          f"{average_precision_score(y, probs):.3f}")</span>
+<span class="ln">    return probs</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">print(f"Cuentas: {len(y)} · mulas: {y.sum()} ({y.mean():.1%}) · comunidades: {len(set(grupos))}\n")</span>
+<span class="ln">azar = list(StratifiedKFold(5, shuffle=True, random_state=42).split(X, y))</span>
+<span class="ln">porcom = list(GroupKFold(5).split(X, y, groups=grupos))</span>
+<span class="ln">validar(TABULARES, azar, False, "Solo variables de la cuenta, partición al azar")</span>
+<span class="ln">validar(TABULARES, porcom, False, "Solo variables de la cuenta, partición por comunidad")</span>
+<span class="ln">todas = list(X.columns)</span>
+<span class="ln">validar(todas, azar, True, "Con variables de grafo, partición al azar")</span>
+<span class="ln">validar(todas, porcom, True, "Con variables de grafo, partición por comunidad")</span>
+<span class="ln">validar(todas, azar, False, "Con grafo sin vecinos marcados, partición al azar")</span>
+<span class="ln">validar(todas, porcom, False, "Con grafo sin vecinos marcados, por comunidad")</span>
+<span class="ln"></span>
+<span class="ln"># 3. ¿De dónde sale la diferencia? Vecinos marcados de las mulas de prueba en cada partición</span>
+<span class="ln">for nombre, particion in [("al azar", azar), ("por comunidad", porcom)]:</span>
+<span class="ln">    medias = []</span>
+<span class="ln">    for ent, pru in particion:</span>
+<span class="ln">        marcadas = set(cuentas.index[ent][y.iloc[ent] == 1])</span>
+<span class="ln">        vm = vecinos_marcados(marcadas)[pru]</span>
+<span class="ln">        medias.append(vm[y.iloc[pru].to_numpy() == 1].mean())</span>
+<span class="ln">    print(f"Mulas de prueba, partición {nombre}: {np.mean(medias):.1f} vecinos ya marcados en promedio")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 89 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python modelo_grafo.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 modelo_grafo.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> hay 2.228 cuentas, 194 mulas (8,7 %) y 626 comunidades con cuentas. Solo con las variables de la cuenta, el boosting da AUC 0,771 al azar y 0,760 por comunidad: poca diferencia, porque esas variables no reconocen a nadie. Con las variables de grafo, al azar da 0,998, casi perfecto; por comunidad cae a 0,729, <b>peor que sin grafo</b>. Sin <code>vecinos_marcados</code>, las variables de grafo dan 0,995 al azar y 0,952 por comunidad, con precisión promedio 0,961 y 0,710. La última línea explica el derrumbe: al azar, cada mula de prueba tiene 6,9 vecinas ya marcadas en promedio; por comunidad, 0. Las cifras pueden variar en el tercer decimal con otra versión de scikit-learn o de networkx.</p></div><div class="prose"><p>El resultado tiene tres lecturas:</p><ol class="steps"><li><span><b>Al azar, todo parece perfecto.</b> El 0,998 mide cuán bien reconoce el modelo a las compañeras de redes que ya conoce, no cuán bien encuentra redes nuevas.</span></li><li><span><b>La variable más poderosa puede ser la más traicionera.</b> En el entrenamiento, toda mula tiene vecinas marcadas, así que el boosting aprende que «sin vecinas marcadas, no es mula». En una red nueva nadie está marcado todavía, y el modelo deja pasar justo lo que importa. Peor: algunas cuentas legítimas, como las víctimas que le transfirieron a una mula ya confirmada, sí tienen vecinas marcadas, y el modelo las pone por encima de las mulas. La salida no es tirar la variable, sino entrenarla como se va a usar: calcularla, para cada cuenta de entrenamiento, ocultando las etiquetas de su propia comunidad.</span></li><li><span><b>La estructura sí generaliza.</b> Sin <code>vecinos_marcados</code>, las variables de grafo dan 0,952 por comunidad, contra 0,760 sin grafo: compartir celular con muchas cuentas o tener muchos vecinos a dos saltos son rasgos de cualquier red de mulas. La caída de la precisión promedio, de 0,961 a 0,710, es la parte de la cifra al azar que era reconocimiento.</span></li></ol><p>Falta una segunda partición: <b>en el tiempo</b>, como en el capítulo 04. Las redes nacen y se apagan, y las etiquetas llegan tarde, cuando la víctima reclama. La validación honesta reconstruye el grafo como estaba en una fecha de corte, calcula las variables con las aristas y las etiquetas que existían ese día, entrena con lo anterior al corte y prueba con las cuentas que aparecieron después. Un modelo que vio el grafo de diciembre para predecir noviembre conoce aristas del futuro, la fuga de la etiqueta de siempre. Lo mejor es combinar las dos: entrenar con el pasado y medir aparte cuánto acierta en redes nuevas y en cuentas nuevas de redes ya conocidas.</p></div></section>
+<section><h2>Lo que sigue: las redes neuronales de grafos (GNN), que aprenden directamente sobre la red, quedan fuera de este curso</h2><div class="prose"><p>Este capítulo diseñó las características de grafo a mano. Las <b>redes neuronales de grafos</b> (<i>graph neural networks</i>, GNN) aprenden esas características solas. Cada nodo arma una representación numérica juntando las de sus vecinos, capa tras capa, de modo que con dos capas «ve» a dos saltos, y la red aprende con descenso de gradiente qué juntar y cómo. Las más conocidas son las redes convolucionales de grafos (<i>graph convolutional networks</i>, GCN) de Thomas Kipf y Max Welling (2017), GraphSAGE de William Hamilton, Rex Ying y Jure Leskovec (2017), que sirve para nodos que el modelo no vio al entrenar, y las redes de atención en grafos (<i>graph attention networks</i>, GAT) de Petar Veličković y sus colegas (2018). En Python se usan con PyTorch Geometric o DGL.</p><p>Tienen las mismas trampas de este capítulo: una GNN también se infla si se valida al azar. Las redes neuronales están en <a href="https://aaramirez.github.io/aprendizaje-profundo/temario.html" target="_blank" rel="noopener">Aprendizaje profundo</a>. El oficio de este capítulo no cambia con ellas: medir el entorno, validar como se va a usar y sospechar de una cifra perfecta.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Cuando los datos son relaciones, cada fila deja de estar sola. Un grafo muestra lo que ninguna fila dice: el celular del que cuelgan doce cuentas, la comunidad que choca demasiado entre sí, la cuenta a un salto de un fraude confirmado. La centralidad (grado, intermediación, PageRank) ordena qué mirar primero, pero también premia a edificios y oficinas legítimos. Louvain encuentra comunidades subiendo la modularidad, con resultados que dependen de la semilla y de la resolución. La propagación estira unas pocas etiquetas confirmadas hacia sus vecinas, perdiendo fuerza en cada salto y alcanzando también a las víctimas. Todo eso se convierte en columnas para un boosting. Y como los miembros de una red se parecen entre sí, se valida partiendo por comunidad y en el tiempo: al azar, el modelo reconoce redes que ya vio y la cifra sale casi perfecta, y la variable más poderosa, los vecinos marcados, puede hundir al modelo justo frente a una red nueva.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué un teléfono compartido por siete cuentas no prueba que esas cuentas sean mulas?</summary><p>Porque los edificios, las oficinas, los hogares grandes y los cibercafés también comparten teléfonos, dispositivos o direcciones. En la práctica, los cinco nodos de más grado de toda la red eran legítimos. La centralidad ordena qué mirar, pero el contexto (antigüedad, reenvíos, comunidad) decide.</p></details><details><summary>Un nodo tiene solo dos vecinos y, sin embargo, la intermediación más alta de la red. ¿Cómo puede ser?</summary><p>Porque es un puente: une dos grupos que no tienen otra conexión, así que todos los caminos más cortos entre esos grupos pasan por él. La intermediación no cuenta vecinos, sino caminos.</p></details><details><summary>¿Qué mide la modularidad y por qué su segundo término resta algo?</summary><p>Mide cuántas aristas quedan dentro de las comunidades en comparación con las que quedarían por azar con los mismos grados. El segundo término es esa fracción esperada por azar: sin restarla, poner todo en una sola comunidad sería siempre lo mejor.</p></details><details><summary>¿Por qué la difusión de etiquetas suma <span class="math">(1-\alpha)\,y</span> en cada salto?</summary><p>Para reinyectar la sospecha en las cuentas confirmadas. Sin ese término, la sospecha se repartiría y diluiría hasta quedar pareja en todo el componente, y se perdería la información de dónde estaba el fraude.</p></details><details><summary>Con partición al azar, el boosting con variables de grafo da 0,998 de AUC; por comunidad, 0,729. ¿Cuál le llevarías al comité y por qué?</summary><p>La partición por comunidad, porque imita el uso real: detectar redes nuevas, de las que no se confirmó a nadie. El 0,998 mide cuán bien reconoce a las compañeras de redes ya vistas, gracias a sus vecinas marcadas.</p></details><details><summary>¿Por qué el modelo con <code>vecinos_marcados</code> queda por debajo del modelo sin grafo al partir por comunidad?</summary><p>Porque aprendió que una mula siempre tiene vecinas marcadas, y en una red nueva ninguna las tiene. Además, algunas víctimas sí tienen una vecina marcada (le transfirieron a una mula ya confirmada), y el modelo las sube en la lista.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la centralidad de vector propio (<i>eigenvector centrality</i>) y en qué se parece y se diferencia de PageRank?<small>Pista: busca <code>eigenvector_centrality</code> en la documentación de networkx.</small></li><li>¿Qué es el límite de resolución de la modularidad y por qué impide encontrar comunidades muy chicas en redes muy grandes?<small>Pista: busca el artículo de Fortunato y Barthélemy de 2007.</small></li><li>¿Qué es un grafo heterogéneo o de conocimiento, y cómo se guarda en una base de datos de grafos con un lenguaje de consultas como Cypher o GQL?<small>Pista: busca «ISO GQL» y «Cypher query language».</small></li><li>¿Qué son los <i>node embeddings</i> como node2vec y cómo convierten cada nodo en un vector sin una red neuronal de grafos?<small>Pista: busca el artículo de Grover y Leskovec de 2016.</small></li><li>¿Cómo se calculan variables de grafo «en el tiempo», con ventanas que solo miran las aristas de los últimos 30 o 90 días?<small>Pista: busca «temporal graph features» o «time-windowed graph features fraud».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.louvain.louvain_communities.html" target="_blank" rel="noopener">NetworkX: louvain_communities <small>la función de la práctica, con sus parámetros <code>resolution</code> y <code>seed</code>, en inglés</small></a><a class="vid" href="https://arxiv.org/abs/0803.0476" target="_blank" rel="noopener">Fast unfolding of communities in large networks <small>el artículo de Blondel, Guillaume, Lambiotte y Lefebvre (2008) que presentó el método de Louvain, en inglés</small></a><a class="vid" href="https://arxiv.org/abs/1810.08473" target="_blank" rel="noopener">From Louvain to Leiden: guaranteeing well-connected communities <small>el artículo de Traag, Waltman y van Eck (2019), en inglés</small></a><a class="vid" href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html" target="_blank" rel="noopener">scikit-learn: GroupKFold <small>la validación por grupos que usa la práctica, en inglés</small></a><a class="vid" href="https://arxiv.org/abs/1609.02907" target="_blank" rel="noopener">Semi-Supervised Classification with Graph Convolutional Networks <small>el artículo de Kipf y Welling (2017) que popularizó las GNN, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="13-lab-1"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d)=>n.toFixed(d).replace('.',',');
+  function rnd(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  /* ---- La red: 28 cuentas y 12 teléfonos, dispositivos y direcciones (simulada, fija) ---- */
+  const N=[];const idx={};
+  function nodo(id,tipo,mula,desc){idx[id]=N.length;N.push({id,tipo,mula:!!mula,desc});}
+  nodo('R','cuenta',1,'la cuenta recolectora');
+  for(let i=1;i<=10;i++)nodo('M'+i,'cuenta',1,'una mula');
+  nodo('D1','dispositivo',0,'el celular del reclutador');nodo('D2','dispositivo',0,'una laptop compartida');
+  nodo('T1','telefono',0,'un teléfono compartido');nodo('A1','direccion',0,'una dirección falsa');
+  ['V1','V1b'].forEach(c=>nodo(c,'cuenta',0,c==='V1'?'una víctima que le transfirió a una mula':'un familiar de la víctima'));
+  nodo('A2','direccion',0,'la casa de la víctima');nodo('D3','dispositivo',0,'la tableta de esa casa');
+  nodo('V2','cuenta',0,'otra víctima');
+  for(let i=1;i<=5;i++)nodo('B'+i,'cuenta',0,'una vecina del edificio');
+  nodo('A3','direccion',0,'un edificio sin número de apartamento');
+  for(let i=1;i<=5;i++)nodo('L'+i,'cuenta',0,'una cuenta de un hogar');
+  nodo('A4','direccion',0,'la dirección de un hogar');nodo('T2','telefono',0,'el teléfono fijo de un hogar');nodo('A5','direccion',0,'la dirección de otro hogar');
+  for(let i=1;i<=4;i++)nodo('E'+i,'cuenta',0,'un empleado de una oficina');
+  nodo('T3','telefono',0,'el teléfono de la oficina');nodo('D4','dispositivo',0,'la computadora de la oficina');
+  const A=[];const ar=(a,b,tr)=>A.push([idx[a],idx[b],!!tr]);
+  ['M1','M2','M3','M4','M5','M10','R'].forEach(m=>ar(m,'D1'));
+  ['M6','M7','M8','M9'].forEach(m=>ar(m,'D2'));
+  ['M8','M9'].forEach(m=>ar(m,'T1'));
+  ['M1','M3'].forEach(m=>ar(m,'A1'));
+  [['M2','R'],['M4','R'],['M6','R'],['M7','R'],['M10','R']].forEach(p=>ar(p[0],p[1],1));
+  ar('V1','M1',1);ar('V1','A2');ar('V1b','A2');ar('V1','D3');ar('V1b','D3');
+  ar('V2','M3',1);['V2','B1','B2','B3','B4','B5'].forEach(c=>ar(c,'A3'));ar('B2','V1b',1);
+  ['L1','L2'].forEach(c=>{ar(c,'A4');ar(c,'T2');});['L3','L4','L5'].forEach(c=>ar(c,'A5'));
+  ['E1','E2','E3','E4'].forEach(c=>{ar(c,'T3');ar(c,'D4');});ar('E1','L1',1);
+  /* ---- Disposición con fuerzas (semilla fija) ---- */
+  const r0=rnd(13);const P=N.map(()=>[r0(),r0()]);
+  (function(){const k=0.11;let T=0.1;
+    for(let it=0;it<400;it++){const F=P.map(()=>[0,0]);
+      for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){let dx=P[i][0]-P[j][0],dy=P[i][1]-P[j][1];const d=Math.max(Math.hypot(dx,dy),1e-3);const f=k*k/d;F[i][0]+=dx/d*f;F[i][1]+=dy/d*f;F[j][0]-=dx/d*f;F[j][1]-=dy/d*f;}
+      A.forEach(([a,b])=>{const dx=P[a][0]-P[b][0],dy=P[a][1]-P[b][1];const d=Math.max(Math.hypot(dx,dy),1e-3);const f=d*d/k;F[a][0]-=dx/d*f;F[a][1]-=dy/d*f;F[b][0]+=dx/d*f;F[b][1]+=dy/d*f;});
+      P.forEach((p,i)=>{F[i][0]+=(0.5-p[0])*0.6;F[i][1]+=(0.5-p[1])*0.6;const m=Math.hypot(F[i][0],F[i][1])||1;const s=Math.min(m,T);p[0]+=F[i][0]/m*s;p[1]+=F[i][1]/m*s;});
+      T=Math.max(0.004,T*0.988);}
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
+    P.forEach(p=>{p[0]=(p[0]-x0)/(x1-x0);p[1]=(p[1]-y0)/(y1-y0);});})();
+  /* ---- Medidas sobre los nodos que siguen en la red ---- */
+  let vivo=N.map(()=>true),quitados=[],medida='grado',ver=false;
+  function vecinos(){const V=N.map(()=>[]);A.forEach(([a,b])=>{if(vivo[a]&&vivo[b]){V[a].push(b);V[b].push(a);}});return V;}
+  function grado(V){return V.map((v,i)=>vivo[i]?v.length:-1);}
+  function intermediacion(V){const n=N.length,CB=new Array(n).fill(0);
+    for(let s=0;s<n;s++){if(!vivo[s])continue;const S=[],Pd=N.map(()=>[]),sg=new Array(n).fill(0),d=new Array(n).fill(-1);sg[s]=1;d[s]=0;const Q=[s];
+      while(Q.length){const v=Q.shift();S.push(v);V[v].forEach(w=>{if(d[w]<0){d[w]=d[v]+1;Q.push(w);}if(d[w]===d[v]+1){sg[w]+=sg[v];Pd[w].push(v);}});}
+      const de=new Array(n).fill(0);while(S.length){const w=S.pop();Pd[w].forEach(v=>{de[v]+=sg[v]/sg[w]*(1+de[w]);});if(w!==s)CB[w]+=de[w];}}
+    const m=vivo.filter(Boolean).length,norm=(m-1)*(m-2);return CB.map((c,i)=>vivo[i]?c/norm:-1);}
+  function pagerank(V){const n=N.length,m=vivo.filter(Boolean).length;let p=N.map((_,i)=>vivo[i]?1/m:0);
+    for(let it=0;it<100;it++){const np=N.map((_,i)=>vivo[i]?0.15/m:0);let colg=0;
+      p.forEach((x,i)=>{if(!vivo[i])return;if(V[i].length)V[i].forEach(j=>{np[j]+=0.85*x/V[i].length;});else colg+=0.85*x;});
+      p=np.map((x,i)=>vivo[i]?x+colg/m:0);}
+    return p.map((x,i)=>vivo[i]?x:-1);}
+  function componentes(V){const c=N.map(()=>-1);let k=0;N.forEach((_,i)=>{if(!vivo[i]||c[i]>=0)return;const pila=[i];c[i]=k;while(pila.length){const v=pila.pop();V[v].forEach(w=>{if(c[w]<0){c[w]=k;pila.push(w);}});}k++;});return c;}
+  let M=[],orden=[],ultimo=null;
+  function calcular(){const V=vecinos();M=medida==='grado'?grado(V):medida==='inter'?intermediacion(V):pagerank(V);
+    orden=N.map((_,i)=>i).filter(i=>vivo[i]).sort((a,b)=>M[b]-M[a]||a-b);return V;}
+  const COL={cuenta:'--ink',telefono:'--c-red',dispositivo:'--c-tra',direccion:'--c-fis'};
+  const dib=canvasWidget(q('#c13l1-cv'),w=>w<520?1.15:.6,(ctx,w,h)=>{
+    if(!orden.length)return;
+    const k=Math.min(1,Math.max(.55,w/720));
+    ctx.clearRect(0,0,w,h);const pad=26*k,X=x=>pad+x*(w-2*pad),Y=y=>pad+y*(h-2*pad);
+    const mx=Math.max(...M.filter(v=>v>=0))||1;const top5=new Set(orden.slice(0,5));
+    A.forEach(([a,b,tr])=>{if(!vivo[a]||!vivo[b])return;ctx.strokeStyle=tok(tr?'--muted':'--line');ctx.lineWidth=tr?1.4:1.6;ctx.setLineDash(tr?[4,3]:[]);ctx.beginPath();ctx.moveTo(X(P[a][0]),Y(P[a][1]));ctx.lineTo(X(P[b][0]),Y(P[b][1]));ctx.stroke();});
+    ctx.setLineDash([]);
+    N.forEach((nd,i)=>{const x=X(P[i][0]),y=Y(P[i][1]);
+      if(!vivo[i]){ctx.strokeStyle=tok('--muted');ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y+5);ctx.moveTo(x+5,y-5);ctx.lineTo(x-5,y+5);ctx.stroke();return;}
+      const r=(4+12*Math.sqrt(Math.max(M[i],0)/mx))*k;
+      ctx.fillStyle=nd.tipo==='cuenta'?(ver&&nd.mula?tok('--warm'):tok('--card')):tok(COL[nd.tipo]);
+      ctx.strokeStyle=nd.tipo==='cuenta'?(ver&&nd.mula?tok('--warm'):tok('--ink')):tok(COL[nd.tipo]);ctx.lineWidth=1.6;ctx.beginPath();
+      if(nd.tipo==='cuenta')ctx.arc(x,y,r,0,2*Math.PI);
+      else if(nd.tipo==='telefono')ctx.rect(x-r*.85,y-r*.85,r*1.7,r*1.7);
+      else if(nd.tipo==='dispositivo'){ctx.moveTo(x,y-r*1.15);ctx.lineTo(x+r*1.15,y);ctx.lineTo(x,y+r*1.15);ctx.lineTo(x-r*1.15,y);ctx.closePath();}
+      else{ctx.moveTo(x,y-r*1.2);ctx.lineTo(x+r*1.1,y+r*.8);ctx.lineTo(x-r*1.1,y+r*.8);ctx.closePath();}
+      ctx.fill();ctx.stroke();
+      if(top5.has(i)){ctx.strokeStyle=tok('--accent');ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,r+5*k,0,2*Math.PI);ctx.stroke();}
+      ctx.font='600 '+(k<.8?9:10)+'px '+tok('--f-mono');ctx.fillStyle=tok('--ink');ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(nd.id,x,y+r+2);});
+  });
+  const nombreM={grado:'grado',inter:'intermediación',pr:'PageRank'};
+  const fmtM=v=>medida==='grado'?String(v):nf(v,3);
+  function leer(){const V=calcular();dib();
+    const lista='<ul class="c13l1-top">'+orden.slice(0,5).map((i,k)=>'<li><span>'+(k+1)+'.</span><span><b>'+N[i].id+'</b> · '+N[i].desc+'</span><span class="c13l1-v">'+fmtM(M[i])+'</span></li>').join('')+'</ul>';
+    let txt='';
+    if(ultimo){const c=componentes(V);const cuentas=N.map((n,i)=>i).filter(i=>vivo[i]&&N[i].tipo==='cuenta');
+      const tam={};cuentas.forEach(i=>{tam[c[i]]=(tam[c[i]]||0)+1;});
+      const vecDel=ultimo.vecinos.filter(j=>vivo[j]);const grupos=new Set(vecDel.map(j=>c[j]));
+      const enGrupos=cuentas.filter(i=>grupos.has(c[i]));const mayor=Math.max(0,...[...grupos].map(g=>tam[g]||0));
+      const sueltas=enGrupos.length-mayor;const mulasR=cuentas.filter(i=>N[i].mula);const gm={};mulasR.forEach(i=>{gm[c[i]]=(gm[c[i]]||0)+1;});
+      const mulasJuntas=Math.max(0,...Object.values(gm));
+      txt='<span>Quitaste <b>'+ultimo.id+'</b> ('+ultimo.desc+'). Lo que tocaba quedó en '+grupos.size+' pedazo'+(grupos.size===1?'':'s')+' y '+sueltas+' cuenta'+(sueltas===1?'':'s')+' quedaron separadas del pedazo más grande.</span>'+
+        '<span>De las 11 cuentas de la red de mulas, '+mulasJuntas+' siguen unidas en un mismo pedazo. Nodos quitados: '+quitados.map(i=>N[i].id).join(', ')+'.</span>';}
+    else txt='<span>Pulsa «Quitar el primero de la lista» para sacar de la red el nodo más central según la medida elegida, y repite para ver cómo se desarma.</span>';
+    const pista={grado:'El grado cuenta conexiones directas: premia al que toca a muchos, como el celular del reclutador o el edificio.',
+      inter:'La intermediación mide por cuántos caminos más cortos pasa un nodo: premia a los puentes entre grupos, aunque tengan pocas conexiones.',
+      pr:'PageRank reparte importancia por las aristas: un nodo es central si lo tocan nodos centrales.'}[medida];
+    q('#c13l1-out').innerHTML='<span class="big">Top 5 por '+nombreM[medida]+'</span>'+lista+txt+'<span class="hint">'+pista+(ver?' Las cuentas rojas son las mulas simuladas: el modelo no lo sabe; tú sí.':'')+'</span>';}
+  raiz.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{medida=b.dataset.m;raiz.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));leer();}));
+  q('#c13l1-quitar').addEventListener('click',()=>{if(!orden.length)return;const i=orden[0];const V=vecinos();ultimo={id:N[i].id,desc:N[i].desc,vecinos:V[i].slice()};vivo[i]=false;quitados.push(i);leer();});
+  q('#c13l1-rest').addEventListener('click',()=>{vivo=N.map(()=>true);quitados=[];ultimo=null;leer();});
+  q('#c13l1-ver').addEventListener('click',e=>{ver=!ver;e.currentTarget.setAttribute('aria-pressed',ver);leer();});
+  leer();
+})();
+</script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="13-lab-2"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d)=>(n<0?'−':'')+Math.abs(n).toFixed(d).replace('.',',');
+  function rnd(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  /* ---- Un mes de siniestros simulados (semilla fija) ---- */
+  const r=rnd(2026);const N=[];const W=new Map();
+  const nodo=(tipo,anillo)=>{N.push({tipo,anillo:!!anillo});return N.length-1;};
+  const key=(a,b)=>a<b?a+','+b:b+','+a;
+  const choques=new Map();
+  function arista(a,b,choque){const k=key(a,b);W.set(k,(W.get(k)||0)+1);if(choque)choques.set(k,(choques.get(k)||0)+1);}
+  const talleres=[0,1,2,3,4].map(()=>nodo('taller'));const clinicas=[0,1,2].map(()=>nodo('clinica'));
+  const pesoT=[0.34,0.28,0.18,0.14,0.06];
+  const elegirT=()=>{let u=r(),a=0;for(let i=0;i<5;i++){a+=pesoT[i];if(u<a)return talleres[i];}return talleres[4];};
+  const legit=[];for(let i=0;i<56;i++)legit.push(nodo('persona',0));
+  const anillo=[];for(let i=0;i<7;i++)anillo.push(nodo('persona',1));
+  /* 30 choques reales entre dos personas distintas */
+  const usados=legit.slice().sort(()=>r()-0.5);
+  for(let c=0;c<30;c++){const a=usados[(2*c)%56],b=usados[(2*c+1+Math.floor(c/28)*3)%56];if(a===b)continue;arista(a,b,true);
+    [a,b].forEach(p=>{arista(p,elegirT());if(r()<0.15)arista(p,clinicas[Math.floor(r()*2)]);});}
+  /* el anillo: 10 choques entre sus 7 personas, siempre el mismo taller y casi siempre la misma clínica */
+  for(let c=0;c<10;c++){const a=anillo[Math.floor(r()*7)];let b=anillo[Math.floor(r()*7)];while(b===a)b=anillo[Math.floor(r()*7)];arista(a,b,true);
+    [a,b].forEach(p=>{arista(p,talleres[4]);if(r()<0.7)arista(p,clinicas[2]);});}
+  arista(anillo[0],legit[3],true);arista(legit[3],talleres[4]);
+  const E=[...W.entries()].map(([k,w])=>{const [a,b]=k.split(',').map(Number);return {a,b,w,ch:choques.get(k)||0};});
+  const m2=2*E.reduce((s,e)=>s+e.w,0);
+  const deg=N.map(()=>0);E.forEach(e=>{deg[e.a]+=e.w;deg[e.b]+=e.w;});
+  /* ---- Disposición con fuerzas ---- */
+  const r0=rnd(7);const P=N.map(()=>[r0(),r0()]);
+  (function(){const k=0.085;let T=0.1;
+    for(let it=0;it<450;it++){const F=P.map(()=>[0,0]);
+      for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const dx=P[i][0]-P[j][0],dy=P[i][1]-P[j][1];const d=Math.max(Math.hypot(dx,dy),1e-3);const f=k*k/d;F[i][0]+=dx/d*f;F[i][1]+=dy/d*f;F[j][0]-=dx/d*f;F[j][1]-=dy/d*f;}
+      E.forEach(e=>{const dx=P[e.a][0]-P[e.b][0],dy=P[e.a][1]-P[e.b][1];const d=Math.max(Math.hypot(dx,dy),1e-3);const f=d*d/k*(e.ch?1.6:0.5);F[e.a][0]-=dx/d*f;F[e.a][1]-=dy/d*f;F[e.b][0]+=dx/d*f;F[e.b][1]+=dy/d*f;});
+      P.forEach((p,i)=>{F[i][0]+=(0.5-p[0])*0.5;F[i][1]+=(0.5-p[1])*0.5;const mm=Math.hypot(F[i][0],F[i][1])||1;const s=Math.min(mm,T);p[0]+=F[i][0]/mm*s;p[1]+=F[i][1]/mm*s;});
+      T=Math.max(0.003,T*0.988);}
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
+    P.forEach(p=>{p[0]=(p[0]-x0)/(x1-x0);p[1]=(p[1]-y0)/(y1-y0);});})();
+  /* ---- Louvain: fase 1 (mover nodos) y fase 2 (agregar) ---- */
+  let st;
+  function reiniciar(semilla){
+    st={semilla,gamma:+q('#c13l2-g').value,nivel:0,pasadas:0,movidos:0,fase:'inicio',
+      miembro:N.map((_,i)=>i),                       /* nodo original -> supernodo */
+      sup:{n:N.length,adj:N.map(()=>new Map()),self:N.map(()=>0),k:deg.slice()},
+      com:N.map((_,i)=>i),rng:rnd(semilla)};
+    E.forEach(e=>{st.sup.adj[e.a].set(e.b,(st.sup.adj[e.a].get(e.b)||0)+e.w);st.sup.adj[e.b].set(e.a,(st.sup.adj[e.b].get(e.a)||0)+e.w);});
+  }
+  function pasada(){const S=st.sup,g=st.gamma;const tot=new Map();S.k.forEach((k,i)=>tot.set(st.com[i],(tot.get(st.com[i])||0)+k));
+    const ordenV=[...Array(S.n).keys()];for(let i=ordenV.length-1;i>0;i--){const j=Math.floor(st.rng()*(i+1));[ordenV[i],ordenV[j]]=[ordenV[j],ordenV[i]];}
+    let mov=0;
+    ordenV.forEach(i=>{const ci=st.com[i],ki=S.k[i];const enlace=new Map();S.adj[i].forEach((w,j)=>{if(j!==i)enlace.set(st.com[j],(enlace.get(st.com[j])||0)+w);});
+      tot.set(ci,tot.get(ci)-ki);
+      let mejor=ci,gan=(enlace.get(ci)||0)-g*tot.get(ci)*ki/m2;
+      enlace.forEach((w,c)=>{const gc=w-g*(tot.get(c)||0)*ki/m2;if(gc>gan+1e-12){gan=gc;mejor=c;}});
+      tot.set(mejor,(tot.get(mejor)||0)+ki);if(mejor!==ci){st.com[i]=mejor;mov++;}});
+    st.pasadas++;st.movidos=mov;st.fase=mov?'movio':'quieto';return mov;}
+  function agregar(){const S=st.sup;const ids=[...new Set(st.com)];const nuevo=new Map(ids.map((c,i)=>[c,i]));const n=ids.length;
+    const adj=[...Array(n)].map(()=>new Map()),self=new Array(n).fill(0),k=new Array(n).fill(0);
+    for(let i=0;i<S.n;i++){const ci=nuevo.get(st.com[i]);k[ci]+=S.k[i];self[ci]+=S.self[i];
+      S.adj[i].forEach((w,j)=>{const cj=nuevo.get(st.com[j]);if(ci===cj)self[ci]+=w/2;else adj[ci].set(cj,(adj[ci].get(cj)||0)+w);});}
+    const antes=S.n;st.miembro=st.miembro.map(s=>nuevo.get(st.com[s]));st.sup={n,adj,self,k};st.com=[...Array(n).keys()];st.nivel++;st.pasadas=0;st.fase='agregado';return antes!==n;}
+  const comunidad=()=>st.miembro.map(s=>st.com[s]);
+  function modularidad(c){const L=new Map(),D=new Map();E.forEach(e=>{if(c[e.a]===c[e.b])L.set(c[e.a],(L.get(c[e.a])||0)+e.w);});N.forEach((_,i)=>D.set(c[i],(D.get(c[i])||0)+deg[i]));
+    let Q=0;D.forEach((d,cc)=>{Q+=2*(L.get(cc)||0)/m2-st.gamma*(d/m2)**2;});return Q;}
+  function hastaFinal(){for(let lv=0;lv<10;lv++){let algo=false;for(let it=0;it<30;it++){if(!pasada())break;algo=true;}if(!algo&&lv>0)break;if(!agregar())break;}st.fase='final';}
+  /* ---- Dibujo ---- */
+  const PAL=['--c-red','--c-tra','--c-enl','--c-fis','--c-apl','--d-casa','--d-sis','--accent'];
+  let ver=false;
+  function resumen(c){const g=new Map();N.forEach((nd,i)=>{if(!g.has(c[i]))g.set(c[i],{pers:[],nodos:0,ch:0,ani:0});const x=g.get(c[i]);x.nodos++;if(nd.tipo==='persona'){x.pers.push(i);if(nd.anillo)x.ani++;}});
+    E.forEach(e=>{if(e.ch&&c[e.a]===c[e.b])g.get(c[e.a]).ch+=e.ch;});return g;}
+  const dib=canvasWidget(q('#c13l2-cv'),w=>w<520?1.15:.62,(ctx,w,h)=>{
+    if(!st)return;
+    ctx.clearRect(0,0,w,h);const pad=22,X=x=>pad+x*(w-2*pad),Y=y=>pad+8+y*(h-2*pad-8);const cx=x=>Math.min(w-30,Math.max(30,x));
+    const c=comunidad();const g=resumen(c);const tam=new Map();c.forEach(x=>tam.set(x,(tam.get(x)||0)+1));
+    const colorDe=new Map();let ci=0;[...tam.entries()].sort((a,b)=>b[1]-a[1]).forEach(([cc,t])=>{colorDe.set(cc,t>1?tok(PAL[ci++%PAL.length]):tok('--muted'));});
+    const sosp=sospechosa(g);
+    E.forEach(e=>{ctx.strokeStyle=e.ch?tok('--ink'):tok('--line');ctx.globalAlpha=e.ch?.75:1;ctx.lineWidth=e.ch?1+1.3*e.ch:1;ctx.beginPath();ctx.moveTo(X(P[e.a][0]),Y(P[e.a][1]));ctx.lineTo(X(P[e.b][0]),Y(P[e.b][1]));ctx.stroke();});
+    ctx.globalAlpha=1;
+    N.forEach((nd,i)=>{const x=X(P[i][0]),y=Y(P[i][1]);const col=colorDe.get(c[i]);ctx.fillStyle=col;ctx.strokeStyle=tok('--card');ctx.lineWidth=1.5;ctx.beginPath();
+      if(nd.tipo==='persona')ctx.arc(x,y,6,0,2*Math.PI);else if(nd.tipo==='taller')ctx.rect(x-8,y-8,16,16);else{ctx.moveTo(x,y-9);ctx.lineTo(x+9,y);ctx.lineTo(x,y+9);ctx.lineTo(x-9,y);ctx.closePath();}
+      ctx.fill();ctx.stroke();
+      if(sosp!==null&&c[i]===sosp){ctx.strokeStyle=tok('--ink');ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,2*Math.PI);ctx.stroke();}
+      if(ver&&nd.anillo){ctx.strokeStyle=tok('--warm');ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,15,0,2*Math.PI);ctx.stroke();}});
+    ctx.font='600 10px '+tok('--f-mono');ctx.fillStyle=tok('--ink');ctx.textAlign='center';ctx.textBaseline='bottom';
+    talleres.forEach((t,i)=>ctx.fillText('Taller '+(i+1),cx(X(P[t][0])),Y(P[t][1])-10));clinicas.forEach((t,i)=>ctx.fillText('Clínica '+(i+1),cx(X(P[t][0])),Y(P[t][1])-11));
+  });
+  function sospechosa(g){let mejor=null,mv=-1;g.forEach((x,cc)=>{if(x.pers.length>=3){const v=x.ch/x.pers.length;if(v>mv){mv=v;mejor=cc;}}});return mv>0.55?mejor:null;}
+  function leer(){q('#c13l2-g-o').textContent=nf(st.gamma,1);
+    const c=comunidad();const g=resumen(c);const ncom=g.size;const Q=modularidad(c);
+    const paso={inicio:'Inicio: cada nodo es su propia comunidad. Pulsa «1 · Una pasada»: cada nodo se mueve a la comunidad vecina donde más sube la modularidad.',
+      movio:'Pasada '+st.pasadas+' del nivel '+(st.nivel+1)+': se movieron '+st.movidos+' nodos. Repite hasta que nadie se mueva.',
+      quieto:'Nadie se movió en la última pasada: la fase 1 terminó. Pulsa «2 · Agregar»: cada comunidad pasa a ser un solo nodo y se vuelve a empezar.',
+      agregado:'Nivel '+(st.nivel+1)+': cada comunidad del nivel anterior es ahora un solo nodo. Vuelve a dar pasadas.',
+      final:'Terminado: ni mover ni agregar sube más la modularidad.'}[st.fase];
+    q('#c13l2-paso').textContent=paso;dib();
+    const s=sospechosa(g);let txt='';
+    if(s!==null){const x=g.get(s);txt='<span>La comunidad rodeada tiene <b>'+x.pers.length+' personas</b> y <b>'+x.ch+' choques entre ellas</b> en el mes ('+nf(x.ch/x.pers.length,2)+' por persona; en un choque cualquiera entre desconocidos son 0,5).</span>'+
+      (ver?'<span>'+x.ani+' de esas '+x.pers.length+' personas son del anillo simulado, que tiene 7.</span>':'');}
+    else txt='<span>Todavía no hay una comunidad de 3 o más personas que choque demasiado entre sí.</span>';
+    q('#c13l2-out').innerHTML='<span class="big">'+ncom+' comunidades · modularidad Q = '+nf(Q,3)+'</span>'+txt+
+      '<span class="hint">La modularidad compara las aristas dentro de cada comunidad con las que habría si las conexiones fueran al azar. Con γ alto aparecen comunidades más chicas; con γ bajo, más grandes. Prueba «Otro orden de visita»: Louvain puede dar otro resultado, por eso en networkx se fija la semilla.</span>';}
+  q('#c13l2-pasada').addEventListener('click',()=>{if(st.fase==='final')reiniciar(st.semilla);pasada();leer();});
+  q('#c13l2-agregar').addEventListener('click',()=>{if(st.fase==='inicio'||st.fase==='final')return;agregar();leer();});
+  q('#c13l2-fin').addEventListener('click',()=>{reiniciar(st.semilla);hastaFinal();leer();});
+  q('#c13l2-orden').addEventListener('click',()=>{reiniciar(st.semilla+1);leer();});
+  q('#c13l2-g').addEventListener('input',()=>{reiniciar(st.semilla);leer();});
+  q('#c13l2-ver').addEventListener('click',e=>{ver=!ver;e.currentTarget.setAttribute('aria-pressed',ver);leer();});
+  reiniciar(1);leer();
+})();
+</script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="13-lab-3"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d)=>n.toFixed(d).replace('.',',');
+  function rnd(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  /* ---- Las cuentas del laboratorio 1 y lo que comparten ---- */
+  const C=['R','M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','V1','V1b','V2','B1','B2','B3','B4','B5','L1','L2','L3','L4','L5','E1','E2','E3','E4'];
+  const mula=C.map(c=>c==='R'||c[0]==='M');const ix=Object.fromEntries(C.map((c,i)=>[c,i]));
+  const compartido={D1:['M1','M2','M3','M4','M5','M10','R'],D2:['M6','M7','M8','M9'],T1:['M8','M9'],A1:['M1','M3'],
+    A2:['V1','V1b'],D3:['V1','V1b'],A3:['V2','B1','B2','B3','B4','B5'],A4:['L1','L2'],T2:['L1','L2'],A5:['L3','L4','L5'],T3:['E1','E2','E3','E4'],D4:['E1','E2','E3','E4']};
+  const transf=[['M2','R'],['M4','R'],['M6','R'],['M7','R'],['M10','R'],['V1','M1'],['V2','M3'],['B2','V1b'],['E1','L1']];
+  const n=C.length;const Wm=[...Array(n)].map(()=>new Array(n).fill(0));
+  Object.values(compartido).forEach(g=>{for(let a=0;a<g.length;a++)for(let b=a+1;b<g.length;b++){Wm[ix[g[a]]][ix[g[b]]]+=1;Wm[ix[g[b]]][ix[g[a]]]+=1;}});
+  transf.forEach(([a,b])=>{Wm[ix[a]][ix[b]]+=1;Wm[ix[b]][ix[a]]+=1;});
+  const d=Wm.map(f=>f.reduce((s,x)=>s+x,0));
+  const S=Wm.map((f,i)=>f.map((w,j)=>w&&d[i]&&d[j]?w/Math.sqrt(d[i]*d[j]):0));
+  /* ---- Disposición con fuerzas ---- */
+  const r0=rnd(5);const P=C.map(()=>[r0(),r0()]);
+  (function(){const k=0.14;let T=0.1;
+    for(let it=0;it<400;it++){const F=P.map(()=>[0,0]);
+      for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const dx=P[i][0]-P[j][0],dy=P[i][1]-P[j][1];const dd=Math.max(Math.hypot(dx,dy),1e-3);let f=k*k/dd;if(Wm[i][j])f-=dd*dd/k*Math.min(Wm[i][j],2)*0.7;F[i][0]+=dx/dd*f;F[i][1]+=dy/dd*f;F[j][0]-=dx/dd*f;F[j][1]-=dy/dd*f;}
+      P.forEach((p,i)=>{F[i][0]+=(0.5-p[0])*0.6;F[i][1]+=(0.5-p[1])*0.6;const mm=Math.hypot(F[i][0],F[i][1])||1;const s=Math.min(mm,T);p[0]+=F[i][0]/mm*s;p[1]+=F[i][1]/mm*s;});
+      T=Math.max(0.003,T*0.988);}
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
+    P.forEach(p=>{p[0]=(p[0]-x0)/(x1-x0);p[1]=(p[1]-y0)/(y1-y0);});})();
+  /* ---- Propagación: f(t+1) = α·S·f(t) + (1 − α)·y ---- */
+  let Y=C.map(c=>c==='M2'||c==='M7'?1:0),f=Y.slice(),t=0;
+  const sA=q('#c13l3-a'),sU=q('#c13l3-u');
+  function salto(){const a=+sA.value;f=C.map((_,i)=>a*S[i].reduce((s,w,j)=>s+w*f[j],0)+(1-a)*Y[i]);t++;}
+  function distancias(){const D=new Array(n).fill(Infinity);const Q=[];Y.forEach((y,i)=>{if(y){D[i]=0;Q.push(i);}});
+    while(Q.length){const v=Q.shift();for(let j=0;j<n;j++)if(Wm[v][j]&&D[j]===Infinity){D[j]=D[v]+1;Q.push(j);}}return D;}
+  let geo=null;
+  const dib=canvasWidget(q('#c13l3-cv'),w=>w<520?1.1:.6,(ctx,w,h)=>{
+    const k=Math.min(1,Math.max(.6,w/720));
+    ctx.clearRect(0,0,w,h);const pad=26,X=x=>pad+x*(w-2*pad),Yp=y=>pad+y*(h-2*pad);geo={X,Yp};
+    const otros=f.filter((_,i)=>!Y[i]);const mx=Math.max(1e-9,...otros);const umbral=+sU.value/100*mx;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(Wm[i][j]){ctx.strokeStyle=tok('--line');ctx.lineWidth=1+Wm[i][j];ctx.beginPath();ctx.moveTo(X(P[i][0]),Yp(P[i][1]));ctx.lineTo(X(P[j][0]),Yp(P[j][1]));ctx.stroke();}
+    const warm=tok('--warm'),card=tok('--card');
+    C.forEach((c,i)=>{const x=X(P[i][0]),y=Yp(P[i][1]);const v=Y[i]?1:Math.min(1,f[i]/mx);
+      ctx.fillStyle=card;ctx.beginPath();ctx.arc(x,y,11*k,0,2*Math.PI);ctx.fill();
+      ctx.globalAlpha=Y[i]?1:0.12+0.88*v;ctx.fillStyle=warm;if(v>0||Y[i]){ctx.beginPath();ctx.arc(x,y,11*k,0,2*Math.PI);ctx.fill();}ctx.globalAlpha=1;
+      ctx.strokeStyle=tok('--ink');ctx.lineWidth=Y[i]?4:1.3;ctx.beginPath();ctx.arc(x,y,11*k,0,2*Math.PI);ctx.stroke();
+      if(!Y[i]&&t>0&&f[i]>=umbral){ctx.strokeStyle=tok('--accent');ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,16*k,0,2*Math.PI);ctx.stroke();}
+      if(mula[i]){ctx.fillStyle=tok('--ink');ctx.beginPath();ctx.moveTo(x,y-21*k);ctx.lineTo(x+4,y-15*k);ctx.lineTo(x-4,y-15*k);ctx.closePath();ctx.fill();}
+      ctx.font='600 10px '+tok('--f-mono');ctx.fillStyle=tok('--ink');ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(c,x,y+13*k);});
+  });
+  function leer(){q('#c13l3-a-o').textContent=nf(+sA.value,2);q('#c13l3-u-o').textContent=sU.value+' %';dib();
+    const marcadas=C.filter((_,i)=>Y[i]);
+    if(!marcadas.length){q('#c13l3-out').innerHTML='<span class="big">Ninguna cuenta marcada</span><span>Toca una o dos cuentas para marcarlas como fraude confirmado.</span>';return;}
+    const D=distancias();const otros=C.map((_,i)=>i).filter(i=>!Y[i]);const mx=Math.max(1e-9,...otros.map(i=>f[i]));
+    const cajas=[1,2,3,4].map(k=>{const g=otros.filter(i=>k<4?D[i]===k:D[i]>=4&&D[i]<Infinity);const m=g.length?g.reduce((s,i)=>s+f[i],0)/g.length:0;return '<div><em>'+(k<4?'a '+k+' salto'+(k>1?'s':''):'a 4 o más')+'</em><b>'+(g.length?nf(100*m/mx,0)+' %':'—')+'</b><br><small>'+g.length+' cuentas</small></div>';}).join('');
+    const umbral=+sU.value/100*mx;const rev=t?otros.filter(i=>f[i]>=umbral):[];const revM=rev.filter(i=>mula[i]).length;const totM=otros.filter(i=>mula[i]).length;
+    const top=otros.slice().sort((a,b)=>f[b]-f[a]).slice(0,5).map(i=>'<b>'+C[i]+'</b> '+nf(100*f[i]/mx,0)+' %').join(' · ');
+    q('#c13l3-out').innerHTML='<span class="big">Salto '+t+' · marcadas: '+marcadas.join(', ')+'</span>'+
+      (t?'<span>Más sospechosas: '+top+'</span><span>Sospecha promedio según la distancia a una cuenta marcada (100 % = la más sospechosa):</span><div class="c13l3-saltos">'+cajas+'</div>'+
+        '<span>Van a revisión <b>'+rev.length+'</b> cuentas: <b>'+revM+'</b> son mulas y '+(rev.length-revM)+' no lo son. Quedan sin revisar '+(totM-revM)+' de las '+totM+' mulas no marcadas.</span>':'<span>Pulsa «Un salto más»: cada cuenta recibe una parte de la sospecha de sus vecinas.</span>')+
+      '<span class="hint">En cada salto, cada cuenta toma α veces la sospecha de sus vecinas (repartida según cuántas conexiones tiene cada una) y las marcadas vuelven a sumar su (1 − α). Con α alto la sospecha llega más lejos; con α bajo se queda cerca de las marcadas. Las cuentas sin camino hacia una marcada nunca reciben nada.</span>';}
+  q('#c13l3-salto').addEventListener('click',()=>{salto();leer();});
+  q('#c13l3-diez').addEventListener('click',()=>{for(let i=0;i<10;i++)salto();leer();});
+  q('#c13l3-cero').addEventListener('click',()=>{f=Y.slice();t=0;leer();});
+  q('#c13l3-limpiar').addEventListener('click',()=>{Y=Y.map(()=>0);f=Y.slice();t=0;leer();});
+  sA.addEventListener('input',()=>{const k=t;f=Y.slice();t=0;for(let i=0;i<k;i++)salto();leer();});
+  sU.addEventListener('input',leer);
+  q('#c13l3-cv').addEventListener('click',ev=>{if(!geo)return;const rc=ev.currentTarget.getBoundingClientRect();const x=ev.clientX-rc.left,y=ev.clientY-rc.top;
+    let mejor=-1,md=22;C.forEach((_,i)=>{const dd=Math.hypot(geo.X(P[i][0])-x,geo.Yp(P[i][1])-y);if(dd<md){md=dd;mejor=i;}});
+    if(mejor<0)return;Y[mejor]=Y[mejor]?0:1;const k=t;f=Y.slice();t=0;for(let i=0;i<k;i++)salto();leer();});
+  leer();
+})();
+</script>
+</body>
+</html>

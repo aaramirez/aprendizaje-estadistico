@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reservas siniestro a siniestro · Aprendizaje automático · Aprendizaje automático</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo aprende una máquina de los datos: regresión, clasificación, validación, métricas, árboles y ensambles, SVM, aprendizaje no supervisado, pipelines e interpretabilidad, y su uso contra el fraude y el riesgo con grafos, biometría conductual, telemática y reservas siniestro a siniestro, con scikit-learn corriendo en la página.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="reservas-con-aprendizaje-automatico">
+<header class="topbar"><a class="brand" href="index.html">Aprendizaje <b>automático</b></a><span class="eyebrow">Curso visual e interactivo · Datos e inteligencia artificial</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 16 DE 16</span><h1>Reservas siniestro a siniestro con aprendizaje automático</h1><p class="lede">Una aseguradora debe hoy lo que pagará mañana por los choques que ya ocurrieron. El triángulo de desarrollo lo estima con totales; un modelo puede mirar cada siniestro abierto, con su cobertura, sus pagos y la reserva de su ajustador. Este capítulo arma ese modelo para la cartera de auto de una aseguradora ficticia: el costo final con árboles potenciados validados en el tiempo, el tiempo de cierre con análisis de supervivencia y la comparación honesta con el chain ladder.</p></header>
+<section><div class="prose"><p>El último capítulo del curso junta casi todo lo anterior. La validación en el tiempo del <a href="04-validacion.html">capítulo 04</a> decide cómo se entrena; el costo de equivocarse por arriba o por abajo, del <a href="05-metricas.html">capítulo 05</a>, decide qué se mide; los árboles potenciados del <a href="07-arboles-y-ensambles.html">capítulo 07</a> hacen la predicción; las explicaciones del <a href="11-interpretabilidad.html">capítulo 11</a> la vuelven presentable, y la línea base del <a href="12-patrones-de-modelos.html">capítulo 12</a> es aquí un método actuarial clásico que hay que respetar.</p><p>Tobías Olivares, científico de datos del área actuarial de Seguros Ejemplo, una aseguradora mediana de la región, ya conoce la cartera de auto por la telemática del <a href="15-sensores-y-telematica.html">capítulo 15</a>. Ahora el actuario a cargo de las reservas le hace otra pregunta: al 31 de diciembre de 2023, ¿cuánto falta pagar por los siniestros que ya ocurrieron? El triángulo da una cifra; la suma de lo que dicen los ajustadores da otra; y desde 2022 la cartera crece con flotas de reparto que chocan con lesionados. Todos los datos del capítulo son simulados, con semilla fija, y por eso tienen algo que ningún dato real tiene: el simulador sabe qué se pagó después del corte, y se puede comprobar quién acertó.</p></div><figure class="fig fig-esquema" id="16-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:740px" role="img" aria-label="Del triángulo al modelo caso a caso. A la izquierda, cinco siniestros con su cobertura, edad, pagos, reserva del ajustador y abogado se suman en un triángulo de pagos por año de ocurrencia y año de desarrollo: queda un número por celda y se pierde quién es quién. A la derecha, los mismos siniestros entran uno por uno a un modelo de árboles potenciados que predice cuánto falta pagar en cada uno; la reserva es la suma de esas predicciones más los siniestros todavía no avisados">
+<defs>
+<marker id="c16d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+
+<text x="450" y="26" class="t t-b" text-anchor="middle">Los mismos siniestros abiertos, dos maneras de mirarlos</text>
+<rect x="300" y="44" width="300" height="196" rx="12" class="d-sis"/>
+<text x="316" y="66" class="t t-xs t-b k-sis">SINIESTROS ABIERTOS AL CORTE</text>
+<text x="316" y="88" class="t t-s t-mono">#1 lesiones · 14 meses · abogado</text>
+<text x="316" y="106" class="t t-s t-mono">   pagado 3.100 · reserva 9.800</text>
+<text x="316" y="128" class="t t-s t-mono">#2 daños propios · 1 mes</text>
+<text x="316" y="146" class="t t-s t-mono">   pagado 0 · reserva 1.400</text>
+<text x="316" y="168" class="t t-s t-mono">#3 robo · 3 meses</text>
+<text x="316" y="186" class="t t-s t-mono">   pagado 0 · reserva 8.700</text>
+<text x="316" y="210" class="t t-s t-mono">#4, #5 … y 1.252 más</text>
+<text x="316" y="228" class="t t-xs t-m">CIFRAS EN US$, ILUSTRATIVAS</text>
+<path d="M300 140H232" class="ln" marker-end="url(#c16d1-m)"/>
+<path d="M600 140H668" class="ln" marker-end="url(#c16d1-m)"/>
+<text x="266" y="130" class="t t-xs t-m" text-anchor="middle">SUMAR</text>
+<text x="634" y="130" class="t t-xs t-m" text-anchor="middle">UNO A UNO</text>
+
+<rect x="12" y="44" width="216" height="384" rx="12" class="caja" style="stroke:var(--warm);stroke-width:1.6"/>
+<text x="26" y="66" class="t t-xs t-b k-warm">EL TRIÁNGULO</text>
+<text x="26" y="84" class="t t-s t-m">pagos por año y desarrollo</text>
+<g class="t t-xs t-m"><text x="62" y="104">12</text><text x="92" y="104">24</text><text x="122" y="104">36</text><text x="152" y="104">48</text><text x="182" y="104">60</text></g>
+<g>
+<rect x="56" y="110" width="28" height="18" class="c-red"/><rect x="86" y="110" width="28" height="18" class="c-red"/><rect x="116" y="110" width="28" height="18" class="c-red"/><rect x="146" y="110" width="28" height="18" class="c-red"/><rect x="176" y="110" width="28" height="18" class="c-red"/>
+<rect x="56" y="130" width="28" height="18" class="c-red"/><rect x="86" y="130" width="28" height="18" class="c-red"/><rect x="116" y="130" width="28" height="18" class="c-red"/><rect x="146" y="130" width="28" height="18" class="c-red"/><rect x="176" y="130" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/>
+<rect x="56" y="150" width="28" height="18" class="c-red"/><rect x="86" y="150" width="28" height="18" class="c-red"/><rect x="116" y="150" width="28" height="18" class="c-red"/><rect x="146" y="150" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/><rect x="176" y="150" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/>
+<rect x="56" y="170" width="28" height="18" class="c-red"/><rect x="86" y="170" width="28" height="18" class="c-red"/><rect x="116" y="170" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/><rect x="146" y="170" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/><rect x="176" y="170" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/>
+<rect x="56" y="190" width="28" height="18" class="c-red"/><rect x="86" y="190" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/><rect x="116" y="190" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/><rect x="146" y="190" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/><rect x="176" y="190" width="28" height="18" class="caja" style="stroke-dasharray:3 3;stroke:var(--warm)"/>
+</g>
+<g class="t t-xs t-m"><text x="22" y="123">2019</text><text x="22" y="143">2020</text><text x="22" y="163">2021</text><text x="22" y="183">2022</text><text x="22" y="203">2023</text></g>
+<text x="26" y="232" class="t t-s"><tspan class="t-b">Se proyecta</tspan> con factores</text>
+<text x="26" y="250" class="t t-s">de desarrollo (chain ladder)</text>
+<text x="26" y="276" class="t t-s k-warm t-b">Gana:</text>
+<text x="26" y="294" class="t t-s">pocos números, robusto,</text>
+<text x="26" y="312" class="t t-s">incluye a los no avisados</text>
+<text x="26" y="338" class="t t-s k-warm t-b">Pierde:</text>
+<text x="26" y="356" class="t t-s">quién es quién: cobertura,</text>
+<text x="26" y="374" class="t t-s">abogado, reserva de cada</text>
+<text x="26" y="392" class="t t-s">caso; supone que el ritmo</text>
+<text x="26" y="410" class="t t-s">de pago no cambia</text>
+
+<rect x="672" y="44" width="216" height="384" rx="12" class="c-tra"/>
+<text x="686" y="66" class="t t-xs t-b k-tra">CASO A CASO</text>
+<text x="686" y="84" class="t t-s t-m">un modelo por siniestro</text>
+<rect x="690" y="98" width="180" height="40" rx="8" class="caja"/>
+<text x="780" y="116" class="t t-s t-b" text-anchor="middle">árboles potenciados</text>
+<text x="780" y="131" class="t t-xs t-m" text-anchor="middle">VARIABLES DE CADA CASO</text>
+<path d="M780 138V156" class="ln" marker-end="url(#c16d1-m)"/>
+<text x="690" y="174" class="t t-s t-mono">#1 falta 14.200</text>
+<text x="690" y="192" class="t t-s t-mono">#2 falta 1.150</text>
+<text x="690" y="210" class="t t-s t-mono">#3 falta 9.300</text>
+<text x="690" y="228" class="t t-s t-mono">…  + IBNR</text>
+<text x="690" y="246" class="t t-s"><tspan class="t-b">= reserva</tspan> (la suma)</text>
+<text x="686" y="276" class="t t-s k-tra t-b">Gana:</text>
+<text x="686" y="294" class="t t-s">ve la mezcla, el abogado</text>
+<text x="686" y="312" class="t t-s">y la reserva de cada caso;</text>
+<text x="686" y="330" class="t t-s">explica por cobertura</text>
+<text x="686" y="356" class="t t-s k-tra t-b">Pierde:</text>
+<text x="686" y="374" class="t t-s">necesita datos por caso,</text>
+<text x="686" y="392" class="t t-s">validar en el tiempo y</text>
+<text x="686" y="410" class="t t-s">estimar aparte el IBNR</text>
+
+<rect x="300" y="268" width="300" height="160" rx="12" class="caja"/>
+<text x="316" y="292" class="t t-xs t-b t-m">LA PREGUNTA ES LA MISMA</text>
+<text x="316" y="316" class="t t-s">¿Cuánto falta pagar por lo que ya</text>
+<text x="316" y="334" class="t t-s">ocurrió? El triángulo responde con</text>
+<text x="316" y="352" class="t t-s">totales; el modelo, con cada caso.</text>
+<text x="316" y="380" class="t t-s">Cuando las dos cifras se separan,</text>
+<text x="316" y="398" class="t t-s">la diferencia dice dónde mirar.</text>
+</svg></div><figcaption><b>Los mismos siniestros, dos maneras de mirarlos.</b> En el centro, los siniestros abiertos al corte, cada uno con su cobertura, su edad, lo pagado y la reserva del ajustador. A la izquierda, en rojo, el triángulo los suma por año de ocurrencia y año de desarrollo y proyecta las celdas punteadas con factores: robusto, pero ciego a quién es quién. A la derecha, en morado, el modelo caso a caso predice cuánto falta pagar en cada uno y suma. Abajo, la idea del capítulo: cuando las dos cifras se separan, la diferencia dice dónde mirar.</figcaption></figure></section>
+<section><h2>Del triángulo al modelo individual: qué se pierde al sumar</h2><div class="analogia"><b>Imagínalo así</b><p>Una familia guarda en un cajón los sobres de las cuentas pendientes: la del dentista, la del taller, la cuota del colegio. Para saber cuánto debe, puede mirar el total de cada mes del año pasado y suponer que este año será parecido. O puede abrir cada sobre y leer cuánto dice. Lo primero es rápido y casi siempre funciona; lo segundo cuesta más, pero se da cuenta si este año apareció un sobre distinto, como el de una cirugía.</p></div><div class="prose"><p>Cuando alguien choca, la aseguradora no paga en el acto: recibe el <b>aviso</b> (<i>notice of loss</i>), abre un expediente, un <b>ajustador</b> (<i>claims adjuster</i>) estima el daño y los pagos llegan semanas, meses o años después. Mientras tanto, la deuda existe y se registra como <b>reserva de siniestros</b> (<i>claims reserve</i>), el dinero que se separa hoy para pagar mañana. Tiene dos partes:</p><ul><li>La de los siniestros <b>avisados y no liquidados</b>, o <b>RBNS</b> (<i>reported but not settled</i>): la aseguradora sabe que existen, pero aún no terminó de pagarlos.</li><li>La de los <b>ocurridos y no avisados</b>, o <b>IBNR</b> (<i>incurred but not reported</i>): el choque ya pasó, pero nadie llamó todavía. Un lesionado puede presentar su reclamo meses después del accidente.</li></ul></div><figure class="fig fig-esquema" id="16-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:740px" role="img" aria-label="La vida de cuatro siniestros frente a la fecha de corte del 31 de diciembre de 2023. A: ocurre, se avisa, se paga y se cierra antes del corte; no hay nada que reservar. B: ocurre y se avisa antes del corte, tiene un pago y revisiones de reserva, y sigue abierto: es un siniestro avisado y no liquidado, que se reserva caso a caso. C: ocurre antes del corte pero se avisa después: es un siniestro ocurrido y no avisado, el IBNR, que se estima con la mezcla y el retraso de aviso. D: ocurre después del corte y no es deuda todavía">
+<defs>
+<marker id="c16d2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+
+<path d="M40 320H640" class="ln" marker-end="url(#c16d2-m)"/>
+<text x="40" y="340" class="t t-xs t-m">2023</text>
+<text x="600" y="340" class="t t-xs t-m">2024 →</text>
+
+<path d="M430 40V326" class="s-warm" style="stroke-width:2.4;fill:none"/>
+<text x="430" y="32" class="t t-s t-b k-warm" text-anchor="middle">corte: 31-12-2023</text>
+<text x="300" y="58" class="t t-xs t-m" text-anchor="middle">LO QUE SE SABE</text>
+<text x="540" y="58" class="t t-xs t-m" text-anchor="middle">EL FUTURO</text>
+
+<text x="16" y="94" class="t t-b">A</text>
+<path d="M70 90H250" class="s-red" style="stroke-width:3;fill:none"/>
+<circle cx="70" cy="90" r="6" class="c-red"/>
+<path d="M110 82L118 96H102z" class="c-red"/>
+<text x="170" y="80" class="t t-s t-b k-red" text-anchor="middle">$</text>
+<rect x="244" y="84" width="12" height="12" class="c-red"/>
+
+<text x="16" y="164" class="t t-b">B</text>
+<path d="M150 160H430" class="s-tra" style="stroke-width:3;fill:none"/>
+<path d="M430 160H610" class="s-tra" style="stroke-width:2;stroke-dasharray:5 5;fill:none;opacity:.6"/>
+<circle cx="150" cy="160" r="6" class="c-tra"/>
+<path d="M200 152L208 166H192z" class="c-tra"/>
+<text x="300" y="150" class="t t-s t-b k-tra" text-anchor="middle">$</text>
+<text x="250" y="182" class="t t-xs k-tra" text-anchor="middle">R</text><text x="340" y="182" class="t t-xs k-tra" text-anchor="middle">R</text><text x="410" y="182" class="t t-xs k-tra" text-anchor="middle">R</text>
+<text x="520" y="150" class="t t-s t-m" text-anchor="middle">pagos que faltan</text>
+<rect x="604" y="154" width="12" height="12" class="caja"/>
+
+<text x="16" y="234" class="t t-b">C</text>
+<circle cx="360" cy="230" r="6" class="c-fis"/>
+<path d="M360 230H470" class="s-fis" style="stroke-width:2;stroke-dasharray:5 5;fill:none"/>
+<path d="M470 222L478 236H462z" class="c-fis"/>
+<path d="M478 230H600" class="s-fis" style="stroke-width:2;stroke-dasharray:5 5;fill:none;opacity:.6"/>
+<text x="392" y="250" class="t t-xs k-fis" text-anchor="middle">NADIE SABE</text>
+
+<text x="16" y="294" class="t t-b t-m">D</text>
+<circle cx="520" cy="290" r="6" class="caja"/>
+<path d="M520 290H610" class="ln ln-d"/>
+
+<g>
+<text x="660" y="86" class="t t-s t-b k-red">Cerrado</text>
+<text x="660" y="104" class="t t-s">nada que reservar; enseña</text>
+<text x="660" y="120" class="t t-s">cuánto costó y cuánto duró</text>
+<text x="660" y="156" class="t t-s t-b k-tra">Avisado, no liquidado (RBNS)</text>
+<text x="660" y="174" class="t t-s">se reserva caso a caso: el</text>
+<text x="660" y="190" class="t t-s">ajustador o el modelo</text>
+<text x="660" y="226" class="t t-s t-b k-fis">Ocurrido, no avisado (IBNR)</text>
+<text x="660" y="244" class="t t-s">se estima con la mezcla y el</text>
+<text x="660" y="260" class="t t-s">retraso de aviso de otros años</text>
+<text x="660" y="290" class="t t-s t-b t-m">Ocurre después del corte</text>
+<text x="660" y="308" class="t t-s t-m">no es deuda todavía</text>
+</g>
+
+<circle cx="48" cy="372" r="5" class="caja"/><text x="58" y="376" class="t t-s">ocurre</text>
+<path d="M120 366L127 379H113z" class="caja"/><text x="134" y="376" class="t t-s">se avisa</text>
+<text x="204" y="376" class="t t-s t-b">$</text><text x="216" y="376" class="t t-s">pago</text>
+<text x="264" y="376" class="t t-xs t-b">R</text><text x="276" y="376" class="t t-s">revisión de la reserva del ajustador</text>
+<rect x="510" y="367" width="10" height="10" class="caja"/><text x="526" y="376" class="t t-s">cierre</text>
+<path d="M580 372H610" class="ln ln-d"/><text x="618" y="376" class="t t-s">lo que el corte no ve</text>
+</svg></div><figcaption><b>La vida de un siniestro frente a la fecha de corte.</b> El tiempo corre hacia la derecha y la línea roja vertical es el corte del 31 de diciembre de 2023. A se cerró antes del corte: no hay nada que reservar. B se avisó y sigue abierto: tiene un pago y varias revisiones de reserva (R), y sus pagos futuros, punteados, son la reserva RBNS. C ocurrió antes del corte, pero el aviso llega después: es el IBNR. D ocurre después y no es deuda todavía. A la derecha, qué se hace con cada uno.</figcaption></figure><div class="prose"><p>La herramienta clásica para estimar las dos partes juntas es el <b>triángulo de desarrollo</b> (<i>loss development triangle</i>): una tabla con los años de ocurrencia en las filas, los años transcurridos desde la ocurrencia en las columnas y, en cada celda, lo pagado acumulado. El <b>chain ladder</b> (método de la escalera) calcula cuánto crece en promedio cada columna respecto de la anterior, los <b>factores de desarrollo</b> (<i>development factors</i>), y los usa para completar la parte de abajo del triángulo. Su teoría, sus supuestos y cuánto puede equivocarse, con el modelo de Mack y el <i>bootstrap</i>, están en <a href="https://aaramirez.github.io/mate-teoria-del-riesgo/temario.html" target="_blank" rel="noopener">Teoría del riesgo</a>, cap. 10 «Reservas estocásticas: triángulos, <i>chain ladder</i>, Mack y <i>bootstrap</i>». Aquí solo se usa para contrastar.</p><p>El triángulo tiene virtudes enormes: cabe en 21 números, no depende de la opinión de nadie y estima el IBNR sin saber nada de los siniestros que faltan. Pero al sumar se pierde quién es quién. Si un año trae más lesiones, que se pagan mucho más despacio que un parabrisas, el triángulo le aplica el ritmo de pago de los años viejos. Mirar cada caso recupera lo que la suma borra: la cobertura, el abogado, la reserva que el ajustador revisó la semana pasada.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Simula la cartera de auto y calcula su chain ladder</h3></div><p>Vas a generar los siniestros de Seguros Ejemplo de 2018 a 2023, con sus pagos y las revisiones de reserva de cada ajustador, armar el triángulo al 31 de diciembre de 2023 y compararlo con lo que de verdad se pagó después. Entra a <code>datos-churn</code>, activa el entorno e instala <code>lifelines</code>, que se usa más adelante, y <code>chainladder</code>, el paquete de reservas de la comunidad actuarial, que aquí solo confirma la cuenta y puede tardar unos minutos en instalarse.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>cd $HOME\datos-churn</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install lifelines chainladder</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/datos-churn</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install lifelines chainladder</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Guarda este programa como <code>siniestros.py</code>. Es el simulador de todo el capítulo: cada siniestro tiene su fecha de ocurrencia, aviso y cierre, sus pagos parciales y las revisiones de reserva de su ajustador. La función <code>foto</code> corta la historia en una fecha y devuelve solo lo que se sabía ese día.</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 16: la cartera de auto de Seguros Ejemplo, simulada siniestro a siniestro (semilla 42).</span>
+<span class="ln"></span>
+<span class="ln">python siniestros.py      escribe datos/siniestros.csv y datos/movimientos.csv</span>
+<span class="ln">from siniestros import foto, triangulo   para cortar la historia en cualquier fecha</span>
+<span class="ln">"""</span>
+<span class="ln">from pathlib import Path</span>
+<span class="ln"></span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln"></span>
+<span class="ln">INICIO = pd.Timestamp("2018-01-01")</span>
+<span class="ln">COBERTURAS = {  # mediana del costo (US$), dispersión, aviso medio (días), cierre medio (días), pagos máx.</span>
+<span class="ln">    "daños propios":     (1400, 0.8,   6,  60, 2),</span>
+<span class="ln">    "daños a terceros":  (1800, 0.9,  15, 120, 3),</span>
+<span class="ln">    "robo":              (9000, 0.5,   2,  90, 1),</span>
+<span class="ln">    "lesiones":          (6000, 1.0,  45, 420, 8),</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def simular(semilla=42):</span>
+<span class="ln">    rng = np.random.default_rng(semilla)</span>
+<span class="ln">    sin, mov = [], []</span>
+<span class="ln">    sid = 0</span>
+<span class="ln">    for anio in range(2018, 2024):</span>
+<span class="ln">        n = int(2400 * 1.05 ** (anio - 2018))</span>
+<span class="ln">        p_les = 0.10 if anio &lt; 2022 else (0.14 if anio == 2022 else 0.18)   # flotas de reparto desde 2022</span>
+<span class="ln">        p = np.array([0.56, 0.26, 0.08, 0.0]) * (1 - p_les) / 0.90</span>
+<span class="ln">        p[3] = p_les</span>
+<span class="ln">        p = p / p.sum()</span>
+<span class="ln">        dias_anio = (pd.Timestamp(f"{anio + 1}-01-01") - pd.Timestamp(f"{anio}-01-01")).days</span>
+<span class="ln">        base = (pd.Timestamp(f"{anio}-01-01") - INICIO).days</span>
+<span class="ln">        for _ in range(n):</span>
+<span class="ln">            sid += 1</span>
+<span class="ln">            cob = rng.choice(list(COBERTURAS), p=p)</span>
+<span class="ln">            med, disp, aviso_m, cierre_m, pmax = COBERTURAS[cob]</span>
+<span class="ln">            ocurre = base + int(rng.integers(dias_anio))</span>
+<span class="ln">            region = rng.choice(["Norte", "Centro", "Sur"], p=[0.3, 0.45, 0.25])</span>
+<span class="ln">            edad = int(np.clip(rng.normal(41, 12), 18, 80))</span>
+<span class="ln">            abogado = cob == "lesiones" and rng.random() &lt; 0.35</span>
+<span class="ln">            costo = med * np.exp(disp * rng.normal()) * (2.0 if abogado else 1.0) * (1.04 ** (anio - 2018))</span>
+<span class="ln">            costo *= 1.25 if edad &lt; 25 else 1.0</span>
+<span class="ln">            if cob in ("daños propios", "daños a terceros") and rng.random() &lt; 0.08:</span>
+<span class="ln">                costo = 0.0                                   # rechazado: se cierra sin pago</span>
+<span class="ln">            aviso_medio = aviso_m * (7 if (cob == "lesiones" and rng.random() &lt; 0.10) else 1)</span>
+<span class="ln">            aviso = ocurre + int(rng.exponential(aviso_medio))</span>
+<span class="ln">            escala = cierre_m * (2.2 if abogado else 1.0) * (max(costo, 1) / med) ** 0.25</span>
+<span class="ln">            dura = max(3, int(escala * rng.gamma(2.0, 0.5)))</span>
+<span class="ln">            cierre = aviso + dura</span>
+<span class="ln">            f_abog = aviso + int(rng.uniform(0.1, 0.5) * dura) if abogado else -1</span>
+<span class="ln">            # pagos parciales entre el aviso y el cierre; el último, al cerrar</span>
+<span class="ln">            k = 0 if costo == 0 else int(rng.integers(1, pmax + 1))</span>
+<span class="ln">            fechas = np.sort(rng.integers(aviso + 1, cierre + 1, size=k)) if k else np.array([], int)</span>
+<span class="ln">            if k:</span>
+<span class="ln">                fechas[-1] = cierre</span>
+<span class="ln">                partes = rng.dirichlet(np.ones(k)) * costo</span>
+<span class="ln">            # reserva del ajustador: revisada al avisar, con cada pago y cada 90 días</span>
+<span class="ln">            revis = sorted(set([aviso] + list(fechas[:-1] if k else []) + list(range(aviso + 90, cierre, 90))))</span>
+<span class="ln">            pagado, j = 0.0, 0</span>
+<span class="ln">            sesgo = -0.35 if cob == "lesiones" else 0.10</span>
+<span class="ln">            for f in revis:</span>
+<span class="ln">                while j &lt; k and fechas[j] &lt;= f:</span>
+<span class="ln">                    pagado += partes[j]; j += 1</span>
+<span class="ln">                frac = (f - aviso) / dura</span>
+<span class="ln">                falta = max(costo - pagado, 0)</span>
+<span class="ln">                if falta == 0 and f == aviso:</span>
+<span class="ln">                    falta = med * 0.6                              # el rechazo todavía no se sabe</span>
+<span class="ln">                if f == aviso:</span>
+<span class="ln">                    res = med * (1.0 if cob != "lesiones" else 0.8)  # reserva inicial por tabla</span>
+<span class="ln">                else:</span>
+<span class="ln">                    if abogado and f &gt;= f_abog:</span>
+<span class="ln">                        sesgo_f = 0.0</span>
+<span class="ln">                    else:</span>
+<span class="ln">                        sesgo_f = sesgo * (1 - frac)</span>
+<span class="ln">                    res = falta * np.exp(sesgo_f + (0.6 * (1 - frac) + 0.15) * rng.normal())</span>
+<span class="ln">                mov.append((sid, f, "reserva", round(res, 2)))</span>
+<span class="ln">            for f, m in zip(fechas, partes if k else []):</span>
+<span class="ln">                mov.append((sid, int(f), "pago", round(m, 2)))</span>
+<span class="ln">            mov.append((sid, cierre, "cierre", 0.0))</span>
+<span class="ln">            sin.append((sid, cob, region, edad, ocurre, aviso, cierre, f_abog, round(costo, 2)))</span>
+<span class="ln">    s = pd.DataFrame(sin, columns=["siniestro_id", "cobertura", "region", "edad_conductor", "ocurre",</span>
+<span class="ln">                                   "aviso", "cierre", "abogado_dia", "costo_final"])</span>
+<span class="ln">    m = pd.DataFrame(mov, columns=["siniestro_id", "dia", "tipo", "monto"])</span>
+<span class="ln">    return s, m</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def a_fecha(d):</span>
+<span class="ln">    return INICIO + pd.to_timedelta(d, unit="D")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def foto(sin, mov, corte):</span>
+<span class="ln">    """Lo que se sabía de cada siniestro avisado el día `corte` (un Timestamp). Nada posterior entra."""</span>
+<span class="ln">    c = (pd.Timestamp(corte) - INICIO).days</span>
+<span class="ln">    s = sin[sin.aviso &lt;= c].copy()</span>
+<span class="ln">    m = mov[mov.dia &lt;= c]</span>
+<span class="ln">    pag = m[m.tipo == "pago"].groupby("siniestro_id").monto.agg(["sum", "count"])</span>
+<span class="ln">    s["pagado"] = s.siniestro_id.map(pag["sum"]).fillna(0.0)</span>
+<span class="ln">    s["n_pagos"] = s.siniestro_id.map(pag["count"]).fillna(0).astype(int)</span>
+<span class="ln">    res = m[m.tipo == "reserva"].sort_values("dia").groupby("siniestro_id").monto.last()</span>
+<span class="ln">    ult = m.groupby("siniestro_id").dia.max()</span>
+<span class="ln">    s["abierto"] = s.cierre &gt; c</span>
+<span class="ln">    s["reserva_ajustador"] = np.where(s.abierto, s.siniestro_id.map(res).fillna(0.0), 0.0)</span>
+<span class="ln">    s["edad_dias"] = c - s.ocurre</span>
+<span class="ln">    s["retraso_aviso"] = s.aviso - s.ocurre</span>
+<span class="ln">    s["dias_sin_movimiento"] = c - s.siniestro_id.map(ult)</span>
+<span class="ln">    s["abogado"] = ((s.abogado_dia &gt;= 0) &amp; (s.abogado_dia &lt;= c)).astype(int)</span>
+<span class="ln">    s["anio_ocurrencia"] = a_fecha(s.ocurre).dt.year</span>
+<span class="ln">    return s</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def triangulo(sin, mov, corte, tipo="pago"):</span>
+<span class="ln">    """Triángulo acumulado por año de ocurrencia y año de desarrollo (12, 24, … meses) al `corte`."""</span>
+<span class="ln">    c = (pd.Timestamp(corte) - INICIO).days</span>
+<span class="ln">    m = mov[(mov.tipo == tipo) &amp; (mov.dia &lt;= c)].merge(sin[["siniestro_id", "ocurre"]], on="siniestro_id")</span>
+<span class="ln">    m["anio"] = a_fecha(m.ocurre).dt.year</span>
+<span class="ln">    m["desarrollo"] = (a_fecha(m.dia).dt.year - m.anio + 1) * 12</span>
+<span class="ln">    t = m.pivot_table(index="anio", columns="desarrollo", values="monto", aggfunc="sum").fillna(0).cumsum(axis=1)</span>
+<span class="ln">    ultimo = pd.Timestamp(corte).year</span>
+<span class="ln">    for a in t.index:</span>
+<span class="ln">        t.loc[a, [d for d in t.columns if a + d // 12 - 1 &gt; ultimo]] = np.nan</span>
+<span class="ln">    return t</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">if __name__ == "__main__":</span>
+<span class="ln">    sin, mov = simular()</span>
+<span class="ln">    Path("datos").mkdir(exist_ok=True)</span>
+<span class="ln">    s = sin.copy()</span>
+<span class="ln">    for col in ["ocurre", "aviso", "cierre"]:</span>
+<span class="ln">        s[col] = a_fecha(s[col]).dt.date</span>
+<span class="ln">    s["abogado_dia"] = np.where(sin.abogado_dia &gt;= 0, a_fecha(sin.abogado_dia.clip(lower=0)).dt.date, None)</span>
+<span class="ln">    s.rename(columns={"abogado_dia": "abogado_fecha"}).to_csv("datos/siniestros.csv", index=False)</span>
+<span class="ln">    mov.assign(fecha=a_fecha(mov.dia).dt.date).drop(columns="dia").to_csv("datos/movimientos.csv", index=False)</span>
+<span class="ln">    print(f"{len(sin):,} siniestros y {len(mov):,} movimientos de 2018 a 2023 (datos/siniestros.csv y movimientos.csv)")</span>
+<span class="ln">    anio = a_fecha(sin.ocurre).dt.year</span>
+<span class="ln">    print("\nSiniestros por año y parte que son lesiones:")</span>
+<span class="ln">    print(pd.DataFrame({"siniestros": sin.groupby(anio).size(),</span>
+<span class="ln">                        "% lesiones": (sin.cobertura == "lesiones").groupby(anio).mean().mul(100).round(1)}).to_string())</span>
+<span class="ln">    f = foto(sin, mov, "2023-12-31")</span>
+<span class="ln">    uno = f[(f.cobertura == "lesiones") &amp; f.abierto &amp; (f.abogado == 1) &amp; (f.edad_dias &lt; 700)].iloc[0]</span>
+<span class="ln">    print(f"\nLo que se sabe al 31-12-2023 del siniestro {uno.siniestro_id} ({uno.cobertura}):")</span>
+<span class="ln">    print(uno[["region", "edad_conductor", "edad_dias", "retraso_aviso", "pagado", "n_pagos",</span>
+<span class="ln">               "reserva_ajustador", "dias_sin_movimiento", "abogado"]].to_string())</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 141 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Guarda este otro como <code>triangulo.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 16: el triángulo de pagos de Seguros Ejemplo al 31-12-2023 y su chain ladder."""</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln"></span>
+<span class="ln">from siniestros import INICIO, foto, simular, triangulo</span>
+<span class="ln"></span>
+<span class="ln">CORTE = pd.Timestamp("2023-12-31")</span>
+<span class="ln">sin, mov = simular()</span>
+<span class="ln">tri = triangulo(sin, mov, CORTE)</span>
+<span class="ln">pd.set_option("display.width", 120)</span>
+<span class="ln">print("Pagos acumulados (miles de US$) por año de ocurrencia y meses de desarrollo:")</span>
+<span class="ln">print((tri / 1000).round(0).to_string())</span>
+<span class="ln"></span>
+<span class="ln"># Chain ladder a mano: factores ponderados por volumen, columna contra columna</span>
+<span class="ln">cols = list(tri.columns)</span>
+<span class="ln">factores = {}</span>
+<span class="ln">for a, b in zip(cols[:-1], cols[1:]):</span>
+<span class="ln">    filas = tri[b].notna()</span>
+<span class="ln">    factores[b] = tri.loc[filas, b].sum() / tri.loc[filas, a].sum()</span>
+<span class="ln">print("\nFactores de desarrollo:", " ".join(f"{b - 12}→{b}: {f:.3f}" for b, f in factores.items()))</span>
+<span class="ln"></span>
+<span class="ln">ultimo = tri.ffill(axis=1).iloc[:, -1]</span>
+<span class="ln">proy = tri.copy()</span>
+<span class="ln">for a, b in zip(cols[:-1], cols[1:]):</span>
+<span class="ln">    proy[b] = proy[b].fillna(proy[a] * factores[b])</span>
+<span class="ln">reserva_cl = proy.iloc[:, -1] - ultimo</span>
+<span class="ln"></span>
+<span class="ln"># Lo que dicen los ajustadores y lo que de verdad faltaba pagar (el simulador conoce el futuro)</span>
+<span class="ln">f = foto(sin, mov, CORTE)</span>
+<span class="ln">c = (CORTE - INICIO).days</span>
+<span class="ln">fut = mov[(mov.tipo == "pago") &amp; (mov.dia &gt; c)].merge(sin[["siniestro_id", "ocurre"]], on="siniestro_id")</span>
+<span class="ln">fut = fut[fut.ocurre &lt;= c]</span>
+<span class="ln">fut["anio"] = (INICIO + pd.to_timedelta(fut.ocurre, unit="D")).dt.year</span>
+<span class="ln">tabla = pd.DataFrame({</span>
+<span class="ln">    "pagado": ultimo,</span>
+<span class="ln">    "reserva ajustadores": f.groupby("anio_ocurrencia").reserva_ajustador.sum(),</span>
+<span class="ln">    "chain ladder": reserva_cl,</span>
+<span class="ln">    "lo que se pagó después": fut.groupby("anio").monto.sum(),</span>
+<span class="ln">}).fillna(0)</span>
+<span class="ln">tabla.loc["total"] = tabla.sum()</span>
+<span class="ln">print("\nReservas al corte (miles de US$):")</span>
+<span class="ln">print((tabla / 1000).round(0).to_string())</span>
+<span class="ln">print(f"\nSiniestros abiertos al corte: {int(f.abierto.sum()):,} de {len(f):,} avisados; "</span>
+<span class="ln">      f"ocurridos y todavía sin avisar: {int(((sin.ocurre &lt;= c) &amp; (sin.aviso &gt; c)).sum())}")</span>
+<span class="ln"></span>
+<span class="ln"># La misma cuenta con el paquete chainladder (opcional): debe dar la misma reserva</span>
+<span class="ln">try:</span>
+<span class="ln">    import chainladder as cl</span>
+<span class="ln">    largo = tri.stack().rename("pagado").reset_index()</span>
+<span class="ln">    largo["origen"] = largo.anio.astype(str) + "-01-01"</span>
+<span class="ln">    largo["valoracion"] = (largo.anio + largo.desarrollo // 12 - 1).astype(str) + "-12-31"</span>
+<span class="ln">    t = cl.Triangle(largo, origin="origen", development="valoracion", columns="pagado", cumulative=True)</span>
+<span class="ln">    print(f"Con chainladder: reserva US$ {float(cl.Chainladder().fit(t).ibnr_.sum()) / 1e3:,.0f} mil")</span>
+<span class="ln">except ImportError:</span>
+<span class="ln">    print("(chainladder no está instalado: se omite la comprobación)")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 54 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="3" style="counter-reset:st 2"><li><span>Córrelos:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python siniestros.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python triangulo.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 siniestros.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 triangulo.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> el simulador crea 16.324 siniestros, de 2.400 en 2018 a 3.063 en 2023, y las lesiones pasan de cerca del 10 % a 14,4 % en 2022 y 18,1 % en 2023. En el triángulo, el factor de 12 a 24 meses es 1,525: casi todo lo de un año se paga en sus dos primeros años. Al corte hay 1.257 siniestros abiertos y 142 ocurridos que nadie avisó. El chain ladder reserva US$ 9,147 millones, la suma de los ajustadores US$ 10,340 millones (sin IBNR) y lo que de verdad se pagó después fue US$ 14,645 millones. El paquete <code>chainladder</code> da la misma reserva que la cuenta a mano. La mayor diferencia está en 2023: el triángulo reserva 6,43 millones y faltaban 9,63.</p></div></section>
+<section><h2>Las características de cada siniestro abierto</h2><div class="analogia"><b>Imagínalo así</b><p>Un médico que recibe a un paciente no adivina con el promedio de la sala de espera: mira su ficha. Edad, motivo de la consulta, cuánto tiempo lleva enfermo, qué tratamientos ya recibió, qué dijo el último especialista. Con esa ficha predice mejor cuánto tardará en recuperarse que con cualquier promedio.</p></div><div class="prose"><p>La ficha de un siniestro abierto se arma con lo que el sistema de siniestros ya registra. En la cartera de Seguros Ejemplo son diez <b>características</b> (<i>features</i>):</p><ul><li><b>Cobertura</b> (<i>coverage</i>): daños propios, daños a terceros, robo o lesiones. Es la variable que más pesa, porque cada cobertura tiene su costo típico y su ritmo de pago. En otras carteras se agrega el <b>ramo</b> (<i>line of business</i>): auto, hogar, salud.</li><li><b>Región</b> y <b>edad del conductor</b>, los datos de la póliza.</li><li><b>Edad del caso</b> (<i>claim age</i>): días desde la ocurrencia hasta el corte. Un siniestro de lesiones de dos años no se parece a uno de dos semanas.</li><li><b>Retraso del aviso</b> (<i>reporting delay</i>): días entre la ocurrencia y el aviso. Un aviso tardío suele anunciar un reclamo complicado.</li><li><b>Lo pagado hasta hoy</b> y <b>el número de pagos</b>.</li><li><b>La reserva del ajustador</b> (<i>case reserve</i>): su estimación de lo que falta. Es la variable más informativa y la más delicada, porque trae el criterio, y los sesgos, de una persona.</li><li><b>Días sin movimiento</b> y si ya hay un <b>abogado</b> en el caso.</li></ul><p>Todas se calculan con una <b>foto</b> (<i>snapshot</i>) de la cartera en una fecha: lo que se sabía ese día y nada más. Es la regla de las fugas de datos del <a href="04-validacion.html">capítulo 04</a> y del pipeline del <a href="10-variables-y-pipelines.html">capítulo 10</a>, con una trampa propia de las reservas: un siniestro tiene muchas versiones de cada dato. La reserva del ajustador cambia cada pocos meses; si la foto del 31 de diciembre de 2021 usa la reserva que el ajustador escribió en marzo de 2022, el modelo está leyendo el futuro. Por eso la función <code>foto</code> filtra los movimientos por fecha antes de calcular cualquier cosa.</p><p>Un ejemplo es el siniestro 10351, una lesión en la región Sur con un conductor de 29 años: ocurrió el 23 de marzo de 2022, se avisó 63 días después y al corte tenía 648 días, un pago de US$ 5.189,80, un abogado desde abril de 2023 y una reserva de US$ 2.547,62. El simulador sabe cómo termina: un último pago de US$ 2.525,51 en junio de 2024. Aquí el ajustador acertó casi al dólar; en otros casos, no.</p></div></section>
+<section><h2>Predecir el costo final: el objetivo, las colas largas y la validación en el tiempo</h2><div class="analogia"><b>Imagínalo así</b><p>Para saber si un pronosticador del tiempo es bueno, no le preguntas qué habría dicho ayer con el diario de hoy en la mano: le pides el pronóstico del lunes el domingo y esperas al lunes. Si te muestra que acertó el pasado sabiendo lo que pasó, no te dijo nada.</p></div><div class="prose"><p><b>El objetivo.</b> El modelo podría predecir el <b>costo final</b> (<i>ultimate cost</i>) del siniestro, pero lo que importa para la reserva es lo que <b>falta pagar</b> (<i>outstanding amount</i>): costo final menos lo ya pagado. Tobías predice lo segundo, que además vale cero para los casos que se cerrarán sin otro pago, como un reclamo rechazado.</p><p><b>Las colas largas.</b> El costo de los siniestros tiene una <b>cola larga</b> (<i>long tail</i>): la mayoría son chicos y unos pocos son enormes. En la cartera simulada, la mediana de una lesión está cerca de US$ 8.600 y la más cara pasa de US$ 260.000. Con un error cuadrático, como el de la regresión del <a href="02-regresion-y-regularizacion.html">capítulo 02</a>, los pocos casos grandes dominan el aprendizaje. Hay tres salidas habituales:</p><ul><li><b>Transformar el objetivo con un logaritmo.</b> Doma la cola, pero al volver a la escala original la suma de las predicciones queda corta: el promedio de los logaritmos no es el logaritmo del promedio. Para una reserva, que es una suma, ese sesgo es grave.</li><li><b>Usar una pérdida pensada para montos positivos y asimétricos</b>, como la de <b>Poisson</b>, la <b>gamma</b> o la de <b>Tweedie</b> (<i>Tweedie loss</i>). Estas pérdidas mantienen la escala original, de modo que la suma de las predicciones tiende a cuadrar con la suma real. El <code>HistGradientBoostingRegressor</code> de scikit-learn acepta <code>loss="poisson"</code> y <code>loss="gamma"</code>; XGBoost y LightGBM aceptan además Tweedie.</li><li><b>Predecir cuantiles</b> (<i>quantile regression</i>) además del valor esperado, para saber cuánto podría costar un caso en un mal escenario.</li></ul><p><b>La validación en el tiempo.</b> La partición al azar del capítulo 04 aquí es una trampa: mezclaría fotos de 2023 en el entrenamiento de un modelo que se evalúa en 2021. Tobías arma una foto por cada 31 de diciembre. Cada foto tiene los siniestros abiertos ese día, con sus características de ese día, y como objetivo lo que faltaba pagar según lo que se sabe hoy, al 31 de diciembre de 2023: si el caso ya cerró, su costo final; si sigue abierto, lo pagado más la reserva actual, que es el mejor dato disponible.</p></div><figure class="fig fig-esquema" id="16-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:740px" role="img" aria-label="Validación en el tiempo con fotos de la cartera. Cada foto es la lista de siniestros abiertos el 31 de diciembre de un año, con lo que se sabía ese día. Primera fila, validar: el modelo aprende con las fotos de 2019 y 2020 y se mide con la de 2021; ahí faltaban 6,65 millones, los ajustadores decían 6,15 y el modelo 6,37, con un error medio por siniestro de 3.679 dólares para los ajustadores y 3.321 para el modelo. Segunda fila, entrenar y aplicar: el modelo final aprende con las fotos de 2019 a 2021 y se aplica a los 1.257 abiertos del 31 de diciembre de 2023. El objetivo de cada foto es lo que faltaba pagar, con lo que se sabe al 31 de diciembre de 2023">
+<defs>
+<marker id="c16d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+
+<g class="t t-s t-b" text-anchor="middle"><text x="200" y="30">31-12-2019</text><text x="340" y="30">31-12-2020</text><text x="480" y="30">31-12-2021</text><text x="620" y="30">31-12-2022</text><text x="760" y="30">31-12-2023</text></g>
+<path d="M200 40V300M340 40V300M480 40V300M620 40V300M760 40V300" class="ln ln-d"/>
+<text x="20" y="30" class="t t-xs t-m">FOTOS DE LA CARTERA</text>
+
+<text x="20" y="86" class="t t-xs t-b k-sis">1 · VALIDAR</text>
+<text x="20" y="104" class="t t-s t-m">¿el modelo le gana</text>
+<text x="20" y="120" class="t t-s t-m">al ajustador?</text>
+<rect x="160" y="70" width="80" height="44" rx="8" class="c-tra"/><text x="200" y="97" class="t t-s t-b k-tra" text-anchor="middle">aprende</text>
+<rect x="300" y="70" width="80" height="44" rx="8" class="c-tra"/><text x="340" y="97" class="t t-s t-b k-tra" text-anchor="middle">aprende</text>
+<path d="M380 92H436" class="ln" marker-end="url(#c16d3-m)"/>
+<rect x="440" y="70" width="80" height="44" rx="8" class="d-sis"/><text x="480" y="97" class="t t-s t-b k-sis" text-anchor="middle">se mide</text>
+<rect x="540" y="62" width="196" height="96" rx="10" class="caja"/>
+<text x="552" y="82" class="t t-xs t-b t-m">915 ABIERTOS EN 2021</text>
+<text x="552" y="102" class="t t-s">faltaba pagar</text><text x="724" y="102" class="t t-s" text-anchor="end">US$ 6,65 M</text>
+<text x="552" y="120" class="t t-s">ajustadores</text><text x="724" y="120" class="t t-s" text-anchor="end">US$ 6,15 M</text>
+<text x="552" y="138" class="t t-s k-tra t-b">modelo</text><text x="724" y="138" class="t t-s k-tra t-b" text-anchor="end">US$ 6,37 M</text>
+<text x="552" y="154" class="t t-xs t-m">ERROR MEDIO 3.679 → 3.321</text>
+
+<text x="20" y="206" class="t t-xs t-b k-tra">2 · ENTRENAR Y</text>
+<text x="20" y="222" class="t t-xs t-b k-tra">APLICAR</text>
+<text x="20" y="242" class="t t-s t-m">el modelo final</text>
+<rect x="160" y="196" width="80" height="44" rx="8" class="c-tra"/><text x="200" y="223" class="t t-s t-b k-tra" text-anchor="middle">aprende</text>
+<rect x="300" y="196" width="80" height="44" rx="8" class="c-tra"/><text x="340" y="223" class="t t-s t-b k-tra" text-anchor="middle">aprende</text>
+<rect x="440" y="196" width="80" height="44" rx="8" class="c-tra"/><text x="480" y="223" class="t t-s t-b k-tra" text-anchor="middle">aprende</text>
+<path d="M520 218H676" class="ln" marker-end="url(#c16d3-m)"/>
+<text x="598" y="210" class="t t-xs t-m" text-anchor="middle">SE APLICA A</text>
+<rect x="680" y="196" width="160" height="44" rx="8" class="caja" style="stroke:var(--warm);stroke-width:1.6"/>
+<text x="760" y="215" class="t t-s t-b" text-anchor="middle">1.257 abiertos</text>
+<text x="760" y="232" class="t t-xs t-m" text-anchor="middle">LA RESERVA DE HOY</text>
+
+<path d="M200 270H756" class="ln" style="stroke-width:1.4" marker-end="url(#c16d3-m)"/>
+<text x="478" y="292" class="t t-s" text-anchor="middle"><tspan class="t-b">El objetivo de cada foto:</tspan> lo que faltaba pagar, con lo que se sabe al 31-12-2023</text>
+<text x="20" y="332" class="t t-s"><tspan class="t-b">Si ya cerró,</tspan> se conoce el costo final. <tspan class="t-b">Si sigue abierto,</tspan> se usa lo pagado más la reserva de hoy: el mejor dato</text>
+<text x="20" y="350" class="t t-s">disponible, con el sesgo del ajustador adentro. Nunca se mezclan siniestros de una foto futura en el entrenamiento.</text>
+</svg></div><figcaption><b>Validación en el tiempo con fotos de la cartera.</b> Arriba, el calendario con una foto cada 31 de diciembre. Primera fila: el modelo aprende con las fotos de 2019 y 2020 y se mide con la de 2021, que no vio; el recuadro trae las cifras de esa prueba. Segunda fila: el modelo final aprende con las tres fotos y se aplica a los 1.257 abiertos del 31 de diciembre de 2023. Abajo, de dónde sale el objetivo de cada foto y por qué trae adentro el sesgo del ajustador cuando el caso todavía no cerró.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Entrena el modelo caso a caso y compáralo con el chain ladder</h3></div><p>Vas a entrenar un boosting que predice cuánto falta pagar en cada siniestro abierto, validarlo con la foto de 2021, aplicarlo al corte de 2023, sumarle el IBNR y compararlo con el chain ladder y con lo que de verdad se pagó. Sigue en <code>datos-churn</code>, con <code>siniestros.py</code> en la misma carpeta y el entorno activo.</p><ol class="steps"><li><span>Guarda este programa como <code>caso_a_caso.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 16: reserva siniestro a siniestro con árboles potenciados, validada en el tiempo."""</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln">from sklearn.ensemble import HistGradientBoostingRegressor</span>
+<span class="ln"></span>
+<span class="ln">from siniestros import INICIO, foto, simular, triangulo</span>
+<span class="ln"></span>
+<span class="ln">CORTE = pd.Timestamp("2023-12-31")</span>
+<span class="ln">c = (CORTE - INICIO).days</span>
+<span class="ln">sin, mov = simular()</span>
+<span class="ln">hoy = foto(sin, mov, CORTE)                       # lo único que se sabe del futuro de las fotos viejas</span>
+<span class="ln">sabido = hoy.set_index("siniestro_id")</span>
+<span class="ln">costo_sabido = np.where(sabido.abierto, sabido.pagado + sabido.reserva_ajustador, sabido.costo_final)</span>
+<span class="ln">costo_sabido = pd.Series(costo_sabido, index=sabido.index)</span>
+<span class="ln"></span>
+<span class="ln">VARS = ["cobertura", "region", "edad_conductor", "edad_dias", "retraso_aviso", "pagado", "n_pagos",</span>
+<span class="ln">        "reserva_ajustador", "dias_sin_movimiento", "abogado"]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def abiertos(fecha):</span>
+<span class="ln">    f = foto(sin, mov, fecha)</span>
+<span class="ln">    f = f[f.abierto].copy()</span>
+<span class="ln">    f["falta"] = (f.siniestro_id.map(costo_sabido) - f.pagado).clip(lower=0)  # objetivo: lo que faltaba pagar</span>
+<span class="ln">    for col in ["cobertura", "region"]:</span>
+<span class="ln">        f[col] = f[col].astype("category")</span>
+<span class="ln">    return f</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def modelo():</span>
+<span class="ln">    return HistGradientBoostingRegressor(loss="poisson", learning_rate=0.05, max_iter=300,</span>
+<span class="ln">                                         max_leaf_nodes=15, min_samples_leaf=40,</span>
+<span class="ln">                                         categorical_features="from_dtype", random_state=42)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># 1. Validación en el tiempo: entrena con las fotos de 2019 y 2020, mide con la de 2021</span>
+<span class="ln">ent = pd.concat([abiertos("2019-12-31"), abiertos("2020-12-31")])</span>
+<span class="ln">val = abiertos("2021-12-31")</span>
+<span class="ln">m = modelo().fit(ent[VARS], ent.falta)</span>
+<span class="ln">val["pred"] = m.predict(val[VARS])</span>
+<span class="ln">print(f"Validación (foto del 31-12-2021, {len(val)} abiertos): faltaba pagar US$ {val.falta.sum() / 1e6:.2f} M")</span>
+<span class="ln">print(f"  ajustadores dicen US$ {val.reserva_ajustador.sum() / 1e6:.2f} M · modelo dice US$ {val.pred.sum() / 1e6:.2f} M")</span>
+<span class="ln">print(f"  error medio por siniestro: ajustadores US$ {(val.reserva_ajustador - val.falta).abs().mean():,.0f} · "</span>
+<span class="ln">      f"modelo US$ {(val.pred - val.falta).abs().mean():,.0f}")</span>
+<span class="ln">print(val.groupby("cobertura", observed=True)[["falta", "reserva_ajustador", "pred"]].sum().div(1e3).round(0))</span>
+<span class="ln"></span>
+<span class="ln"># 2. Modelo final con las tres fotos, aplicado a los abiertos del 31-12-2023</span>
+<span class="ln">ent = pd.concat([abiertos("2019-12-31"), abiertos("2020-12-31"), abiertos("2021-12-31")])</span>
+<span class="ln">m = modelo().fit(ent[VARS], ent.falta)</span>
+<span class="ln">hoy_ab = hoy[hoy.abierto].copy()</span>
+<span class="ln">for col in ["cobertura", "region"]:</span>
+<span class="ln">    hoy_ab[col] = hoy_ab[col].astype(pd.CategoricalDtype(ent[col].cat.categories))</span>
+<span class="ln">hoy_ab["pred"] = m.predict(hoy_ab[VARS])</span>
+<span class="ln"></span>
+<span class="ln"># 3. Los no avisados (IBNR): cuántos faltan por mes de ocurrencia y cuánto cuesta uno avisado tarde</span>
+<span class="ln">hist = sin[(sin.ocurre &lt; (pd.Timestamp("2021-01-01") - INICIO).days)].copy()</span>
+<span class="ln">hist["retraso"] = hist.aviso - hist.ocurre</span>
+<span class="ln">hist["costo"] = hist.siniestro_id.map(costo_sabido)</span>
+<span class="ln">ibnr = {2022: 0.0, 2023: 0.0}</span>
+<span class="ln">for cob, h in hist.groupby("cobertura"):          # por cobertura: así el IBNR también ve la mezcla nueva</span>
+<span class="ln">    for d in range(0, 730, 30):                   # ocurridos hace d a d+30 días</span>
+<span class="ln">        av = ((hoy.cobertura == cob) &amp; (hoy.ocurre &gt; c - d - 30) &amp; (hoy.ocurre &lt;= c - d)).sum()</span>
+<span class="ln">        tarde = h[h.retraso &gt; d + 15]</span>
+<span class="ln">        if len(tarde):</span>
+<span class="ln">            s = len(tarde) / len(h)</span>
+<span class="ln">            ibnr[2023 if d &lt; 365 else 2022] += av * s / (1 - s) * tarde.costo.mean()</span>
+<span class="ln">print(f"\nIBNR estimado: US$ {sum(ibnr.values()) / 1e6:.2f} M")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># 4. Chain ladder sobre el mismo corte, en un solo triángulo y en dos (lesiones y el resto)</span>
+<span class="ln">def chain_ladder(tri):</span>
+<span class="ln">    cols, proy = list(tri.columns), tri.copy()</span>
+<span class="ln">    for a, b in zip(cols[:-1], cols[1:]):</span>
+<span class="ln">        fil = tri[b].notna()</span>
+<span class="ln">        proy[b] = proy[b].fillna(proy[a] * tri.loc[fil, b].sum() / tri.loc[fil, a].sum())</span>
+<span class="ln">    return proy.iloc[:, -1] - tri.ffill(axis=1).iloc[:, -1]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">les = sin.cobertura == "lesiones"</span>
+<span class="ln">por_cob = sum(chain_ladder(triangulo(sin[g], mov[mov.siniestro_id.isin(sin[g].siniestro_id)], CORTE))</span>
+<span class="ln">              for g in (les, ~les))</span>
+<span class="ln"></span>
+<span class="ln"># 5. Lo que de verdad se pagó después del corte (el simulador conoce el futuro)</span>
+<span class="ln">fut = mov[(mov.tipo == "pago") &amp; (mov.dia &gt; c)].merge(sin[["siniestro_id", "ocurre", "cobertura"]], on="siniestro_id")</span>
+<span class="ln">fut = fut[fut.ocurre &lt;= c]</span>
+<span class="ln">fut["anio"] = (INICIO + pd.to_timedelta(fut.ocurre, unit="D")).dt.year</span>
+<span class="ln">t = pd.DataFrame({"chain ladder": chain_ladder(triangulo(sin, mov, CORTE)),</span>
+<span class="ln">                  "ajustadores": hoy.groupby("anio_ocurrencia").reserva_ajustador.sum(),</span>
+<span class="ln">                  "caso a caso": hoy_ab.groupby("anio_ocurrencia").pred.sum().add(pd.Series(ibnr), fill_value=0),</span>
+<span class="ln">                  "CL por cobertura": por_cob,</span>
+<span class="ln">                  "real": fut.groupby("anio").monto.sum()}).fillna(0)</span>
+<span class="ln">t.loc["total"] = t.sum()</span>
+<span class="ln">print("\nReserva al 31-12-2023 (miles de US$; el caso a caso incluye el IBNR):")</span>
+<span class="ln">print((t / 1e3).round(0).to_string())</span>
+<span class="ln">rbns = fut[fut.siniestro_id.isin(hoy_ab.siniestro_id)].groupby("cobertura").monto.sum()</span>
+<span class="ln">print("\nSolo los abiertos avisados, por cobertura (miles de US$):")</span>
+<span class="ln">print(pd.DataFrame({"ajustadores": hoy_ab.groupby("cobertura", observed=True).reserva_ajustador.sum(),</span>
+<span class="ln">                    "caso a caso": hoy_ab.groupby("cobertura", observed=True).pred.sum(),</span>
+<span class="ln">                    "real": rbns}).div(1e3).round(0).to_string())</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 98 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo (tarda menos de un minuto):</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python caso_a_caso.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 caso_a_caso.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> en la foto de 2021, con 915 siniestros abiertos, faltaban US$ 6,65 millones; los ajustadores decían 6,15 y el modelo 6,37. El error medio por siniestro baja de US$ 3.679 con la reserva del ajustador a US$ 3.321 con el modelo, sobre todo porque corrige la tendencia de los ajustadores a quedarse cortos en daños propios. Al corte de 2023, el modelo suma US$ 11,0 millones para los abiertos y el IBNR estimado agrega 1,16: en total, US$ 12,16 millones frente a los 9,15 del chain ladder y los 14,65 reales. La última tabla compara los abiertos por cobertura: el modelo queda más cerca que los ajustadores en tres de las cuatro, y en lesiones se queda corto por algo más de un millón. Con otra versión de scikit-learn las cifras pueden variar en el último dígito.</p></div></section>
+<section><h2>Predecir el tiempo de cierre: datos censurados y análisis de supervivencia</h2><div class="analogia"><b>Imagínalo así</b><p>Una heladería quiere saber cuánto dura en promedio un helado en la vitrina antes de agotarse. A las ocho de la noche cierra y anota: las bandejas que se vaciaron, con su hora; las que todavía tienen helado, sin hora de fin. Si promedia solo las vacías, el resultado es demasiado corto, porque las bandejas que más duran son justo las que siguen llenas. Las llenas no dicen cuándo se acaban, pero sí dicen algo: que duraron por lo menos hasta las ocho.</p></div><div class="prose"><p>La reserva no es solo cuánto, también es cuándo: el tiempo de cierre sirve para descontar los pagos futuros, repartir el trabajo de los ajustadores y detectar casos estancados. El problema es que al corte muchos siniestros siguen abiertos y no se sabe cuándo cerrarán. Un dato así se llama <b>censurado</b> (<i>censored</i>): se sabe que la duración es al menos tanto, no cuánto. Aquí es <b>censura por la derecha</b> (<i>right censoring</i>), porque lo que falta es el final.</p><p>Tirar los abiertos parece prudente y es el peor error posible, porque los abiertos no son una muestra al azar: son los largos. Contarlos como si cerraran el día del corte también acorta las duraciones. El <b>análisis de supervivencia</b> (<i>survival analysis</i>) usa a cada caso mientras se lo vio abierto. Su pieza central es la <b>función de supervivencia</b> (<i>survival function</i>): la probabilidad de que un siniestro siga abierto después de t días. Su teoría, con la fuerza de mortalidad, está en <a href="https://aaramirez.github.io/mate-matematica-actuarial/temario.html" target="_blank" rel="noopener">Matemática actuarial</a>, cap. 4 «Fundamentos de la teoría de la mortalidad: la función de supervivencia»; aquí se usa con dos herramientas:</p><ul><li>El <b>estimador de Kaplan-Meier</b> (<i>Kaplan-Meier estimator</i>), publicado por Edward Kaplan y Paul Meier en 1958. En cada día en que cierran casos, calcula qué fracción de los que seguían abiertos y en observación cerró, y multiplica las fracciones que sobreviven. Un caso censurado cuenta en todos los denominadores hasta el corte y después sale sin haber cerrado.</li><li>El <b>modelo de riesgos proporcionales de Cox</b> (<i>Cox proportional hazards model</i>), de David Cox, 1972. Explica el <b>riesgo</b> (<i>hazard</i>), la tasa de cierre de cada día entre los que siguen abiertos, como un riesgo base multiplicado por un factor por cada característica. Ese factor es la <b>razón de riesgos</b> (<i>hazard ratio</i>): 0,5 significa que, en cada día, ese tipo de caso cierra a la mitad de ritmo.</li></ul><p>Para medir un modelo de supervivencia no sirve el AUC del capítulo 05 tal cual, porque hay casos sin final. Se usa el <b>índice de concordancia</b> (<i>concordance index</i>): de todos los pares de casos donde se sabe cuál cerró primero, qué fracción ordena bien el modelo. Vale 0,5 si ordena al azar y 1 si acierta todos.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Estima el tiempo de cierre con Kaplan-Meier y Cox</h3></div><p>Vas a comparar tres maneras de estimar cuánto tarda en cerrarse un siniestro avisado desde 2021, visto al 31 de diciembre de 2023, y a ajustar un modelo de Cox con lo que se sabe al recibir el aviso. Usa <code>lifelines</code>, que instalaste en la primera práctica. Sigue en <code>datos-churn</code> con el entorno activo.</p><ol class="steps"><li><span>Guarda este programa como <code>cierre.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 16: cuánto tarda en cerrarse un siniestro, con los abiertos como datos censurados."""</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln">from lifelines import CoxPHFitter, KaplanMeierFitter</span>
+<span class="ln"></span>
+<span class="ln">from siniestros import INICIO, foto, simular</span>
+<span class="ln"></span>
+<span class="ln">CORTE = pd.Timestamp("2023-12-31")</span>
+<span class="ln">c = (CORTE - INICIO).days</span>
+<span class="ln">sin, mov = simular()</span>
+<span class="ln">f = foto(sin, mov, CORTE)</span>
+<span class="ln">f = f[f.aviso &gt;= (pd.Timestamp("2021-01-01") - INICIO).days].copy()     # avisados en 2021, 2022 y 2023</span>
+<span class="ln">f["dias"] = np.where(f.abierto, c - f.aviso, f.cierre - f.aviso)        # hasta el cierre o hasta hoy</span>
+<span class="ln">f["cerrado"] = (~f.abierto).astype(int)</span>
+<span class="ln">f["dias_reales"] = f.cierre - f.aviso                                    # solo el simulador lo sabe</span>
+<span class="ln"></span>
+<span class="ln">print(f"{len(f):,} siniestros avisados desde 2021; abiertos al corte: {int(f.abierto.sum()):,}\n")</span>
+<span class="ln">print("Mediana de días hasta el cierre:")</span>
+<span class="ln">print(f"{'cobertura':18}{'solo cerrados':&gt;15}{'abiertos = hoy':&gt;16}{'Kaplan-Meier':&gt;14}{'real':&gt;8}")</span>
+<span class="ln">for cob, g in [("todas", f)] + list(f.groupby("cobertura")):</span>
+<span class="ln">    km = KaplanMeierFitter().fit(g.dias, g.cerrado)</span>
+<span class="ln">    print(f"{cob:18}{g[g.cerrado == 1].dias.median():&gt;15.0f}{g.dias.median():&gt;16.0f}"</span>
+<span class="ln">          f"{km.median_survival_time_:&gt;14.0f}{g.dias_reales.median():&gt;8.0f}")</span>
+<span class="ln"></span>
+<span class="ln">les = f[f.cobertura == "lesiones"]</span>
+<span class="ln">km = KaplanMeierFitter().fit(les.dias, les.cerrado)</span>
+<span class="ln">print(f"\nLesiones: probabilidad de seguir abierto a los 365 días: Kaplan-Meier {km.predict(365):.2f}, "</span>
+<span class="ln">      f"real {(les.dias_reales &gt; 365).mean():.2f}, ignorando los abiertos {(les[les.cerrado == 1].dias &gt; 365).mean():.2f}")</span>
+<span class="ln"></span>
+<span class="ln"># Cox: qué acelera o frena el cierre, con lo que se sabe al recibir el aviso</span>
+<span class="ln">X = pd.get_dummies(f[["cobertura", "region"]], drop_first=False).drop(columns=["cobertura_daños propios", "region_Centro"])</span>
+<span class="ln">X = X.astype(float).assign(retraso_aviso=f.retraso_aviso / 30, menor_25=(f.edad_conductor &lt; 25).astype(float),</span>
+<span class="ln">                           dias=f.dias, cerrado=f.cerrado)</span>
+<span class="ln">cox = CoxPHFitter(penalizer=0.01).fit(X, "dias", "cerrado")</span>
+<span class="ln">print("\nCox: razón de riesgos de cerrarse (menos de 1 = se cierra más lento que daños propios en el Centro)")</span>
+<span class="ln">print(cox.summary["exp(coef)"].round(2).to_string())</span>
+<span class="ln">print(f"Concordancia: {cox.concordance_index_:.3f}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 37 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python cierre.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 cierre.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> de 8.715 siniestros avisados desde 2021, 1.182 siguen abiertos. En daños propios, que cierran rápido, las tres maneras dan casi lo mismo (45, 45 y 47 días, reales 47). En lesiones se separan: ignorando los abiertos, la mediana es 267 días; contándolos como cerrados hoy, 257; Kaplan-Meier dice 439, y la real, que solo sabe el simulador, es 453. Ignorar los abiertos promete que el 32 % de las lesiones sigue abierto al año; Kaplan-Meier dice 59 % y la verdad es 61 %. En el modelo de Cox, las lesiones cierran a un ritmo de 0,07 veces el de daños propios, los daños a terceros a 0,43 y el robo a 0,60; la región no importa, como en el simulador. La concordancia es 0,673.</p></div><figure class="fig fig-comparacion" id="16-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:740px" role="img" aria-label="Tres maneras de estimar cuánto tarda en cerrarse un siniestro de lesiones, con los avisados desde 2021 vistos al 31 de diciembre de 2023. Mediana de días hasta el cierre: ignorando los abiertos, 267; contando los abiertos como cerrados hoy, 257; Kaplan-Meier, 439; la real, que solo conoce el simulador, 453. Probabilidad de seguir abierto al año del aviso: ignorando los abiertos 32 %, Kaplan-Meier 59 %, real 61 %">
+<text x="20" y="28" class="t t-b">Lesiones avisadas desde 2021, vistas al 31-12-2023: mediana de días hasta el cierre</text>
+
+<g class="t t-xs t-m" text-anchor="middle"><text x="270" y="232">0</text><text x="370" y="232">100</text><text x="470" y="232">200</text><text x="570" y="232">300</text><text x="670" y="232">400</text><text x="770" y="232">500</text></g>
+<path d="M270 50V218M370 50V218M470 50V218M570 50V218M670 50V218M770 50V218" class="ln ln-d"/>
+
+<text x="20" y="74" class="t t-s t-b k-warm">ignorar los abiertos</text>
+<text x="20" y="90" class="t t-xs t-m">SOLO LOS CERRADOS</text>
+<rect x="270" y="62" width="267" height="28" rx="4" class="caja" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="545" y="81" class="t t-s t-b k-warm">267</text>
+<text x="20" y="116" class="t t-s t-b k-fis">abiertos = cerrados hoy</text>
+<text x="20" y="132" class="t t-xs t-m">CORTA SU DURACIÓN AL CORTE</text>
+<rect x="270" y="104" width="257" height="28" rx="4" class="c-fis"/>
+<text x="535" y="123" class="t t-s t-b k-fis">257</text>
+<text x="20" y="158" class="t t-s t-b k-red">Kaplan-Meier</text>
+<text x="20" y="174" class="t t-xs t-m">LOS ABIERTOS, COMO CENSURA</text>
+<rect x="270" y="146" width="439" height="28" rx="4" class="c-red"/>
+<text x="717" y="165" class="t t-s t-b k-red">439</text>
+<text x="20" y="200" class="t t-s t-b">real</text>
+<text x="20" y="216" class="t t-xs t-m">SOLO EL SIMULADOR LA SABE</text>
+<rect x="270" y="188" width="453" height="28" rx="4" class="caja" style="stroke-dasharray:4 3"/>
+<text x="731" y="207" class="t t-s t-b">453</text>
+
+<rect x="20" y="252" width="420" height="94" rx="10" class="caja"/>
+<text x="34" y="274" class="t t-xs t-b t-m">¿SIGUE ABIERTO AL AÑO DEL AVISO?</text>
+<text x="34" y="296" class="t t-s">ignorando los abiertos: <tspan class="t-b k-warm">32 %</tspan></text>
+<text x="34" y="316" class="t t-s">Kaplan-Meier: <tspan class="t-b k-red">59 %</tspan> · real: <tspan class="t-b">61 %</tspan></text>
+<text x="34" y="336" class="t t-xs t-m">1.181 LESIONES AVISADAS, 645 ABIERTAS AL CORTE</text>
+<rect x="460" y="252" width="420" height="94" rx="10" class="caja"/>
+<text x="474" y="274" class="t t-xs t-b t-m">POR QUÉ SE EQUIVOCAN LOS DOS PRIMEROS</text>
+<text x="474" y="296" class="t t-s">Los que siguen abiertos son los largos. Tirarlos</text>
+<text x="474" y="314" class="t t-s">deja solo los rápidos; cerrarlos hoy los acorta.</text>
+<text x="474" y="332" class="t t-s">Kaplan-Meier usa cada caso mientras lo vio abierto.</text>
+</svg></div><figcaption><b>Tres maneras de estimar el tiempo de cierre de las lesiones.</b> Barras con la mediana de días hasta el cierre de las lesiones avisadas desde 2021, vistas al 31 de diciembre de 2023: ignorando los abiertos (rojo), contándolos como cerrados hoy (naranja), Kaplan-Meier (azul) y la real (punteada). Abajo, la probabilidad de seguir abierto al año del aviso con cada método y por qué los dos primeros se quedan cortos. Las cifras son las de la práctica.</figcaption></figure><div class="lab" id="16-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Censura en vivo: mira cómo cambia el tiempo de cierre estimado si se ignoran o se usan los siniestros todavía abiertos</h3></div><p class="hint">A la izquierda, veinte siniestros en el calendario: los cerrados terminan en un punto lleno; los abiertos, en un círculo vacío sobre la línea roja del corte, y su futuro aparece punteado. A la derecha, la probabilidad de seguir abierto según los días desde el aviso, con los tres métodos y la curva real. Mueve la fecha de corte hacia atrás y hacia adelante y cambia de cobertura. Mira cuándo la curva roja se despega de la real y cuándo la mediana de Kaplan-Meier todavía no se puede estimar.</p><style>
+[id="16-lab-2"] .c16l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="16-lab-2"] .c16l2-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+[id="16-lab-2"] .c16l2-col{display:grid;gap:6px}
+[id="16-lab-2"] canvas{border:1px solid var(--line);width:100%}
+@media (max-width:700px){[id="16-lab-2"] .c16l2-par{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="ctls">
+  <label class="ctl">Fecha de corte: <output id="c16l2-m-o"></output>
+    <input id="c16l2-m" type="range" min="6" max="72" step="1" value="36"></label>
+</div>
+<div class="btns" role="group" aria-label="Cobertura" id="c16l2-cob">
+  <button type="button" data-c="-1" aria-pressed="false">Todas</button>
+  <button type="button" data-c="0" aria-pressed="false">Daños propios</button>
+  <button type="button" data-c="1" aria-pressed="false">Daños a terceros</button>
+  <button type="button" data-c="2" aria-pressed="false">Robo</button>
+  <button type="button" data-c="3" aria-pressed="true">Lesiones</button>
+</div>
+<div class="c16l2-par">
+  <div class="c16l2-col"><span class="c16l2-rot">Veinte siniestros vistos desde el corte</span>
+    <canvas id="c16l2-tl" role="img" aria-label="Veinte siniestros como líneas en el calendario, desde el aviso hasta el cierre; los que siguen abiertos al corte terminan en un círculo vacío sobre la línea del corte y su futuro aparece punteado y tenue"></canvas></div>
+  <div class="c16l2-col"><span class="c16l2-rot">Probabilidad de seguir abierto según los días desde el aviso</span>
+    <canvas id="c16l2-sv" role="img" aria-label="Curvas de la probabilidad de seguir abierto según los días desde el aviso: la real, la que ignora los abiertos, la que los cuenta como cerrados hoy y la de Kaplan-Meier"></canvas></div>
+</div>
+<div class="legend"><span><b style="color:var(--ink)">···</b> real (solo el simulador la sabe)</span><span><b style="color:var(--warm)">—</b> ignorando los abiertos</span><span><b style="color:var(--c-fis)">—</b> abiertos contados como cerrados hoy</span><span><b style="color:var(--accent)">—</b> Kaplan-Meier</span></div>
+<div class="readout texto" id="c16l2-out" aria-live="polite"></div></div><div class="prose"><p>El laboratorio simula su propia cartera con la misma receta, así que sus cifras difieren de las de la práctica, pero no el patrón: al corte de 2023, ignorar los abiertos da a las lesiones una mediana de 257 días, Kaplan-Meier 521 y la real es 492. Al corte de 2021, Kaplan-Meier no da mediana: la curva no bajó del 50 %. No es una falla; con un año de historia, el método admite que no sabe cuándo se cierra la mitad de las lesiones.</p></div></section>
+<section><h2>Árboles potenciados con censura: los casos que todavía no terminan también enseñan</h2><div class="prose"><p>El modelo de costo tiene el mismo problema escondido. En la foto de 2019, una lesión con abogado puede seguir abierta en 2023. Su objetivo, lo pagado más la reserva actual, no es un dato sino una estimación del ajustador, y los casos largos son justo los caros. Hay cuatro maneras de tratarlos, de peor a mejor:</p><ol class="steps"><li><span><b>Tirarlos.</b> El modelo aprende solo de casos que cerraron rápido, que son los baratos, y subestima sistemáticamente.</span></li><li><span><b>Usar lo pagado más la reserva</b>, como hace la práctica. Conserva los casos, pero hereda el sesgo del ajustador justo donde más pesa. En la práctica, esa es una de las razones por las que el modelo se queda corto en lesiones.</span></li><li><span><b>Pesar los casos cerrados por la probabilidad de haber cerrado</b>, la <b>ponderación por la inversa de la probabilidad de censura</b> (<i>inverse probability of censoring weighting</i>, IPCW): un caso que cerró aunque era de los que rara vez cierran tan pronto cuenta más, porque representa también a los parecidos que siguen abiertos. La probabilidad se estima con Kaplan-Meier.</span></li><li><span><b>Usar un modelo que entienda la censura desde adentro.</b> El <i>gradient boosting</i> del capítulo 07 funciona con cualquier pérdida que se pueda derivar, y existen pérdidas de supervivencia: la <b>verosimilitud parcial de Cox</b> (<i>Cox partial likelihood</i>) y el <b>modelo de tiempo de falla acelerado</b> (<i>accelerated failure time</i>, AFT). XGBoost trae los objetivos <code>survival:cox</code> y <code>survival:aft</code>; scikit-survival trae <code>GradientBoostingSurvivalAnalysis</code> y los <b>bosques aleatorios de supervivencia</b> (<i>random survival forests</i>). En estos modelos, un caso abierto aporta lo que se sabe de él: que duró al menos hasta el corte.</span></li></ol><p>Un siniestro abierto no es un dato faltante: es un dato incompleto, y lo incompleto también enseña. La práctica usa <code>lifelines</code> porque se instala sin compilar nada; scikit-survival, en algunas combinaciones de Windows y Python, necesita compilar una dependencia.</p></div></section>
+<section><h2>Comparar con chain ladder: misma cartera, dos reservas y dónde se separan</h2><div class="analogia"><b>Imagínalo así</b><p>Dos médicos estiman cuántas camas hará falta el mes que viene. Uno mira la ocupación de los últimos años; el otro, la lista de pacientes internados hoy. Si coinciden, bien. Si no, la pregunta útil no es quién tiene razón, sino por qué difieren: quizás llegó una epidemia que la historia no conoce, o quizás la lista de hoy no ve a los que todavía no llegaron.</p></div><div class="prose"><p>La práctica deja una tabla con cinco reservas para la misma cartera, el mismo corte y la misma verdad. En miles de dólares:</p><div class="tbl"><table><thead><tr><th>Año de ocurrencia</th><th>Chain ladder</th><th>Ajustadores (sin IBNR)</th><th>Caso a caso</th><th>Chain ladder por cobertura</th><th>Lo que se pagó después</th></tr></thead><tbody><tr><td>2018</td><td>0</td><td>273</td><td>257</td><td>0</td><td>381</td></tr><tr><td>2019</td><td>40</td><td>211</td><td>246</td><td>50</td><td>245</td></tr><tr><td>2020</td><td>286</td><td>614</td><td>652</td><td>275</td><td>698</td></tr><tr><td>2021</td><td>764</td><td>606</td><td>595</td><td>752</td><td>684</td></tr><tr><td>2022</td><td>1.627</td><td>2.719</td><td>2.567</td><td>2.354</td><td>3.006</td></tr><tr><td>2023</td><td>6.429</td><td>5.916</td><td>7.844</td><td>9.834</td><td>9.631</td></tr><tr><td><b>Total</b></td><td><b>9.147</b></td><td><b>10.340</b></td><td><b>12.161</b></td><td><b>13.265</b></td><td><b>14.645</b></td></tr></tbody></table></div><p>Las cifras se separan en dos lugares, y cada uno enseña algo distinto:</p><ul><li><b>En 2023, por la mezcla.</b> El triángulo único proyecta 2023 con factores de años en que uno de cada diez siniestros era una lesión; en 2023 son casi dos de cada diez, y se pagan mucho más despacio. El caso a caso ve la cobertura de cada abierto y sube a 7,84 millones. Cuando Tobías le mostró la diferencia al actuario, la respuesta actuarial fue inmediata: separar el triángulo en dos, lesiones y el resto. El chain ladder por cobertura da 9,83 millones para 2023, casi exacto. El modelo no reemplazó al triángulo: le avisó dónde estaba ciego.</li><li><b>En los años viejos, por la cola.</b> El triángulo tiene seis columnas y su último factor sale de un solo año, así que para 2018 a 2020 deja casi nada: 0, 40 y 286 mil dólares, aunque faltaban 381, 245 y 698. Los juicios de lesiones de esos años siguen abiertos y los ajustadores los conocen. El caso a caso, que los ve uno por uno, da 257, 246 y 652. En el triángulo eso se arregla con un <b>factor de cola</b> (<i>tail factor</i>), que se elige con otras fuentes; el modelo lo encuentra en la ficha de cada caso.</li></ul><p>Nadie acierta el total: el futuro trajo más lesiones caras de las esperadas. Pero el triángulo por cobertura para el año reciente y el caso a caso para los años viejos quedan mucho más cerca juntos que por separado. Con otras cuatro semillas del simulador el orden se repitió: el triángulo único siempre fue el más bajo y el caso a caso, el más cercano de los tres que no separan coberturas.</p></div><div class="lab" id="16-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Triángulo frente a caso a caso: corta la historia en una fecha, estima la reserva con los dos métodos y compáralas con lo que de verdad se pagó</h3></div><p class="hint">A la izquierda, el triángulo de pagos al corte: las celdas azules son lo conocido, la de borde grueso es la diagonal del corte y las punteadas son lo que proyecta el chain ladder. A la derecha, por año de ocurrencia, lo que de verdad se pagó después (barra gris), el chain ladder (rombo rojo), el caso a caso con IBNR (círculo azul) y la suma de los ajustadores (raya). Mueve la fecha de corte, apaga el cambio de mezcla y prueba el triángulo por cobertura.</p><style>
+[id="16-lab-1"] .c16l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="16-lab-1"] .c16l1-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+[id="16-lab-1"] .c16l1-col{display:grid;gap:6px}
+[id="16-lab-1"] canvas{border:1px solid var(--line);width:100%}
+@media (max-width:700px){[id="16-lab-1"] .c16l1-par{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="ctls">
+  <label class="ctl">Corte al 31 de diciembre del año <output id="c16l1-y-o"></output>
+    <input id="c16l1-y" type="range" min="2020" max="2023" step="1" value="2023"></label>
+</div>
+<div class="btns" role="group" aria-label="Escenario de la cartera">
+  <button type="button" id="c16l1-mix" aria-pressed="true">La mezcla cambia en 2022: más lesiones</button>
+  <button type="button" id="c16l1-seg" aria-pressed="false">Chain ladder con un triángulo por cobertura</button>
+</div>
+<div class="c16l1-par">
+  <div class="c16l1-col"><span class="c16l1-rot">Triángulo de pagos acumulados (millones de US$)</span>
+    <canvas id="c16l1-tri" role="img" aria-label="Triángulo de pagos acumulados por año de ocurrencia en filas y año de desarrollo en columnas; las celdas conocidas al corte van llenas y las que proyecta el chain ladder van punteadas"></canvas></div>
+  <div class="c16l1-col"><span class="c16l1-rot">Reserva por año de ocurrencia frente a lo que se pagó después</span>
+    <canvas id="c16l1-res" role="img" aria-label="Por cada año de ocurrencia, una barra gris con lo que de verdad se pagó después del corte y marcas con la reserva del chain ladder, la del modelo caso a caso y la suma de los ajustadores"></canvas></div>
+</div>
+<div class="legend"><span><b style="color:var(--muted)">▮</b> lo que de verdad se pagó después</span><span><b style="color:var(--warm)">◆</b> chain ladder</span><span><b style="color:var(--accent)">●</b> caso a caso (con IBNR)</span><span><b style="color:var(--muted)">–</b> suma de los ajustadores</span></div>
+<div class="readout texto" id="c16l1-out" aria-live="polite"></div></div><div class="prose"><p>En el laboratorio, con el corte de 2023 y el cambio de mezcla, el triángulo único se queda 38 % corto, como en la práctica, y el caso a caso queda 5 % por encima. Sin el cambio de mezcla, el triángulo mejora mucho: su supuesto central vuelve a ser cierto. El caso a caso del laboratorio es una tabla de correcciones a la reserva del ajustador por cobertura y edad del caso, lo que aprendería un árbol poco profundo; por eso sus cifras no son las del boosting de la práctica.</p></div></section>
+<section><h2>Del modelo a la reserva: sumar casos, agregar los no avisados y explicar el número</h2><div class="analogia"><b>Imagínalo así</b><p>Un contador no presenta un balance con una sola cifra al final. Presenta cada rubro, lo compara con el año anterior y explica las diferencias grandes. Nadie firma un número que no entiende, por bueno que sea el método que lo produjo.</p></div><div class="prose"><p>El modelo predice casos; la reserva es un número contable. Pasar de uno al otro tiene tres pasos.</p><p><b>Sumar los abiertos.</b> La predicción de cada siniestro abierto se suma por año de ocurrencia y por cobertura. Para que la suma tenga sentido, el modelo tiene que estar <b>calibrado en el agregado</b> (<i>calibrated in aggregate</i>): que la suma de sus predicciones cuadre con la suma real en la validación. Es la calibración del capítulo 05 aplicada a montos, y la razón para preferir la pérdida de Poisson a un logaritmo.</p><p><b>Agregar los no avisados.</b> El modelo caso a caso no puede ver los siniestros que nadie avisó: hay que estimarlos aparte. La práctica mira en los años viejos qué fracción de cada cobertura se avisa tarde y cuánto cuestan esos avisos; aplicado a los avisados recientes, da US$ 1,16 millones. Hacerlo por cobertura importa: con el promedio de toda la cartera, el IBNR daba 0,71 millones, porque no veía que en 2023 hay más lesiones, que son las que más tarde se avisan. Aun así, el IBNR real resultó cercano a 2,3 millones: los avisos tardíos de lesiones caras son lo más difícil de estimar con cualquier método.</p><p><b>Explicar y decidir.</b> El número que se registra lo decide el actuario, no el modelo, y lo firma con un margen por la incertidumbre. Para eso necesita explicaciones en su idioma: por año y por cobertura, como la tabla de la sección anterior, y por caso, con SHAP como en el <a href="11-interpretabilidad.html">capítulo 11</a>, para revisar los siniestros donde el modelo y el ajustador más difieren. La incertidumbre del triángulo se mide con Mack y <i>bootstrap</i> en <a href="https://aaramirez.github.io/mate-teoria-del-riesgo/temario.html" target="_blank" rel="noopener">Teoría del riesgo</a>; la del caso a caso, con cuantiles o simulando muchos futuros posibles para cada caso.</p></div><figure class="fig fig-flujo" id="16-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:740px" role="img" aria-label="Del modelo a la reserva, con las cifras de la práctica al 31 de diciembre de 2023. Los 1.257 siniestros abiertos pasan por el modelo caso a caso, que suma 11,0 millones de dólares, 9,1 de ellos en lesiones. Se agregan 1,16 millones de siniestros no avisados, estimados por cobertura. Total caso a caso: 12,16 millones. El actuario lo contrasta con el chain ladder de un triángulo, 9,15 millones, y con el de un triángulo por cobertura, 13,27 millones, explica por año y por cobertura dónde se separan y decide la reserva que se registra. Lo que de verdad se pagó después del corte fue 14,65 millones">
+<defs>
+<marker id="c16d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+
+<rect x="16" y="40" width="180" height="104" rx="12" class="d-sis"/>
+<text x="28" y="62" class="t t-xs t-b k-sis">1 · LOS ABIERTOS</text>
+<text x="28" y="86" class="t t-s">1.257 siniestros</text>
+<text x="28" y="104" class="t t-s">avisados y no cerrados</text>
+<text x="28" y="122" class="t t-s">al 31-12-2023</text>
+<path d="M196 92H222" class="ln" marker-end="url(#c16d5-m)"/>
+
+<rect x="226" y="40" width="200" height="104" rx="12" class="c-tra"/>
+<text x="238" y="62" class="t t-xs t-b k-tra">2 · CASO A CASO (RBNS)</text>
+<text x="238" y="86" class="t t-s">lesiones 9,12 · robo 0,63</text>
+<text x="238" y="104" class="t t-s">terceros 0,70 · propios 0,55</text>
+<text x="238" y="126" class="t t-s t-b">suma: US$ 11,0 M</text>
+<path d="M426 92H452" class="ln" marker-end="url(#c16d5-m)"/>
+
+<rect x="456" y="40" width="200" height="104" rx="12" class="c-fis"/>
+<text x="468" y="62" class="t t-xs t-b k-fis">3 · NO AVISADOS (IBNR)</text>
+<text x="468" y="86" class="t t-s">avisos tardíos esperados</text>
+<text x="468" y="104" class="t t-s">por cobertura y mes</text>
+<text x="468" y="126" class="t t-s t-b">+ US$ 1,16 M</text>
+<path d="M656 92H682" class="ln" marker-end="url(#c16d5-m)"/>
+
+<rect x="686" y="40" width="198" height="104" rx="12" class="c-tra" style="stroke-width:2.2"/>
+<text x="698" y="62" class="t t-xs t-b k-tra">4 · RESERVA CASO A CASO</text>
+<text x="698" y="96" class="t t-b">US$ 12,16 M</text>
+<text x="698" y="122" class="t t-s t-m">la suma de los dos</text>
+<path d="M785 144V186" class="ln" marker-end="url(#c16d5-m)"/>
+
+<rect x="456" y="190" width="428" height="122" rx="12" class="caja" style="stroke:var(--warm);stroke-width:1.6"/>
+<text x="468" y="212" class="t t-xs t-b k-warm">5 · CONTRASTE CON EL TRIÁNGULO</text>
+<text x="468" y="236" class="t t-s">chain ladder, un triángulo</text><text x="872" y="236" class="t t-s t-b k-warm" text-anchor="end">US$ 9,15 M</text>
+<text x="468" y="256" class="t t-s">chain ladder, lesiones aparte</text><text x="872" y="256" class="t t-s t-b k-warm" text-anchor="end">US$ 13,27 M</text>
+<text x="468" y="276" class="t t-s">suma de los ajustadores, sin IBNR</text><text x="872" y="276" class="t t-s t-b" text-anchor="end">US$ 10,34 M</text>
+<text x="468" y="298" class="t t-xs t-m">¿DÓNDE SE SEPARAN? POR AÑO Y POR COBERTURA</text>
+<path d="M456 251H402" class="ln" marker-end="url(#c16d5-m)"/>
+
+<rect x="16" y="190" width="382" height="122" rx="12" class="caja" style="stroke:var(--accent);stroke-width:1.6"/>
+<text x="28" y="212" class="t t-xs t-b k-red">6 · EL ACTUARIO DECIDE Y EXPLICA</text>
+<text x="28" y="236" class="t t-s">la reserva que se registra, con su margen,</text>
+<text x="28" y="256" class="t t-s">y una explicación por año y cobertura:</text>
+<text x="28" y="276" class="t t-s">«2023 crece por las lesiones de reparto;</text>
+<text x="28" y="296" class="t t-s">los años viejos, por juicios abiertos»</text>
+
+<rect x="16" y="334" width="868" height="48" rx="10" class="caja" style="stroke-dasharray:4 3"/>
+<text x="28" y="356" class="t t-s"><tspan class="t-b">Lo que de verdad se pagó después del corte: US$ 14,65 M.</tspan> Solo el simulador lo sabe. Todos los métodos se</text>
+<text x="28" y="374" class="t t-s">quedaron cortos; el caso a caso y el triángulo por cobertura, menos. Cifras de la práctica, en millones de US$.</text>
+</svg></div><figcaption><b>Del modelo a la reserva.</b> Arriba, de izquierda a derecha: los 1.257 abiertos, el modelo caso a caso con su suma por cobertura, el IBNR estimado y la reserva caso a caso de US$ 12,16 millones. Abajo, de derecha a izquierda: el contraste con el triángulo, de un solo triángulo o con las lesiones aparte, y con la suma de los ajustadores, y la decisión del actuario con su explicación. La franja final dice lo que de verdad se pagó, que solo el simulador conoce. Cifras de la práctica, en millones de US$.</figcaption></figure><div class="ml"><b>En la práctica</b><p><b>La página para el comité de reservas.</b> Tobías no propuso cambiar el método de reservas. Propuso tres cosas: separar las lesiones en su propio triángulo desde el cierre de 2023, porque el modelo mostró que el triángulo único no veía la nueva mezcla; correr el modelo caso a caso cada trimestre como contraste, con una alerta cuando por algún año o cobertura se separe más de 15 % del triángulo; y entregar a los ajustadores la lista de los casos donde el modelo más difiere de su reserva, para que los revisen. La reserva la siguió firmando el actuario; el modelo pasó a ser el segundo par de ojos. Llevarlo a producción, con sus datos versionados y su vigilancia de deriva, es el tema de <a href="https://aaramirez.github.io/mlops/temario.html" target="_blank" rel="noopener">IA en producción (MLOps)</a>; cómo vive una reserva en el área de siniestros, de <a href="https://aaramirez.github.io/siniestros/temario.html" target="_blank" rel="noopener">Siniestros</a>, y la aseguradora completa, de <a href="https://aaramirez.github.io/seguros/temario.html" target="_blank" rel="noopener">Cómo funciona una aseguradora</a>.</p></div><div class="caso"><b>Un caso real</b><p>La reserva caso a caso con aprendizaje automático es un campo de investigación activo y reciente. En 2016, Arthur Charpentier y Mathieu Pigeon compararon métodos agregados («macro») e individuales («micro») de reservas desde la econometría. En 2018, Mario Wüthrich publicó en el <i>Scandinavian Actuarial Journal</i> uno de los primeros trabajos que aplican árboles de regresión a siniestros individuales, para predecir el número de pagos futuros; en 2019, Massimo De Felice y Franco Moriconi extendieron la idea a un modelo de frecuencia y severidad con árboles de clasificación y de regresión.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Una reserva es una predicción de lo que falta pagar por lo que ya ocurrió. El triángulo la hace con totales: robusto, simple y capaz de estimar los no avisados, pero ciego a quién es quién. El modelo caso a caso mira la ficha de cada siniestro abierto, con su cobertura, su edad, sus pagos y la reserva de su ajustador, y predice con árboles potenciados y una pérdida que respeta las colas largas. Se valida en el tiempo, con fotos que solo saben lo que se sabía ese día. El tiempo de cierre se modela con supervivencia, porque los casos abiertos son los largos y tirarlos acorta todo. Y el resultado no reemplaza al triángulo: lo contrasta, y la diferencia dice dónde mirar.</p><p>Con este capítulo termina el curso. Empezó separando memorizar de generalizar, con clientes que cancelaban un servicio, y siguió con la misma pregunta en cada capítulo: ¿cómo sé que este modelo acierta en datos que no vio? Las respuestas: validar sin fugas, elegir la métrica por el costo de los errores, leer las curvas, combinar modelos débiles, explicar cada predicción y empezar por una línea base. La última parte cambió de datos (grafos, sesiones, viajes, siniestros) y el oficio no cambió: aquí la línea base era un método actuarial clásico, la validación era en el tiempo y la métrica era la reserva que de verdad se iba a pagar.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre la reserva RBNS y la IBNR, y cuál de las dos no puede estimar un modelo caso a caso por sí solo?</summary><p>La RBNS es la de los siniestros avisados que siguen abiertos; la IBNR, la de los ocurridos que nadie avisó todavía. El modelo caso a caso necesita una ficha por siniestro, así que no ve los no avisados: el IBNR se estima aparte, por ejemplo con el retraso de aviso de otros años.</p></details><details><summary>¿Por qué la foto del 31 de diciembre de 2021 no puede usar la reserva que el ajustador escribió en marzo de 2022?</summary><p>Porque sería información del futuro: en la fecha de la foto esa reserva no existía. El modelo aprendería con datos que en producción nunca tendrá, y su validación quedaría inflada.</p></details><details><summary>¿Por qué predecir el logaritmo del costo y volver a la escala original deja corta la reserva?</summary><p>Porque el promedio de los logaritmos es menor que el logaritmo del promedio: al deshacer la transformación, cada predicción se acerca a la mediana, no al promedio, y la suma de las predicciones, que es la reserva, queda baja.</p></details><details><summary>Al corte, el 55 % de las lesiones avisadas siguen abiertas. ¿Qué pasa con la mediana del tiempo de cierre si se calcula solo con las cerradas?</summary><p>Sale demasiado corta, porque las abiertas son justo las largas: en la práctica dio 267 días frente a 453 reales. Kaplan-Meier, que usa a cada abierta mientras se la vio abierta, dio 439.</p></details><details><summary>En el modelo de Cox, las lesiones tienen una razón de riesgos de 0,07 frente a daños propios. ¿Qué significa?</summary><p>Que, en cada día, una lesión que sigue abierta tiene una probabilidad de cerrarse de alrededor de 7 % la de un caso de daños propios que sigue abierto: se cierran mucho más despacio.</p></details><details><summary>El caso a caso y el chain ladder se separan sobre todo en 2023. ¿Qué hizo el actuario con esa diferencia y por qué no reemplazó el triángulo por el modelo?</summary><p>Separó el triángulo en lesiones y el resto, porque la diferencia mostró que la mezcla había cambiado. No lo reemplazó porque el triángulo por cobertura acertó el año reciente y estima los no avisados, mientras el modelo fue mejor en los años viejos: juntos ven más que cada uno por separado.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la distribución de Tweedie y por qué es tan usada en seguros para modelar montos con muchos ceros?<small>Pista: busca «Tweedie compound Poisson gamma insurance».</small></li><li>¿Qué es el método de Bornhuetter-Ferguson y en qué situación se prefiere al chain ladder para el año más reciente?</li><li>¿Qué es el ajuste por riesgo (<i>risk adjustment</i>) de la norma IFRS 17 y cómo se relaciona con el margen que el actuario agrega a la reserva?</li><li>¿Qué son los riesgos competitivos (<i>competing risks</i>) en el análisis de supervivencia, y por qué un siniestro que se cierra con pago y otro que se cierra rechazado podrían tratarse como dos eventos distintos?<small>Pista: busca «Aalen-Johansen estimator» o «competing risks lifelines».</small></li><li>¿Cómo se comprueba el supuesto de riesgos proporcionales del modelo de Cox?<small>Pista: busca «Schoenfeld residuals» en la documentación de lifelines.</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://lifelines.readthedocs.io/en/latest/Survival%20analysis%20with%20lifelines.html" target="_blank" rel="noopener">lifelines: Survival analysis with lifelines <small>censura, Kaplan-Meier y Cox, con ejemplos en Python, en inglés</small></a><a class="vid" href="https://github.com/casact/chainladder-python" target="_blank" rel="noopener">chainladder-python <small>el paquete de reservas de la Casualty Actuarial Society, con triángulos, Mack y <i>bootstrap</i>, en inglés</small></a><a class="vid" href="https://xgboost.readthedocs.io/en/stable/tutorials/aft_survival_analysis.html" target="_blank" rel="noopener">XGBoost: Survival Analysis with Accelerated Failure Time <small>árboles potenciados con datos censurados, en inglés</small></a><a class="vid" href="https://scikit-survival.readthedocs.io/en/stable/user_guide/boosting.html" target="_blank" rel="noopener">scikit-survival: Gradient Boosted Models <small>boosting con pérdida de Cox e IPCW, en inglés</small></a><a class="vid" href="https://arxiv.org/abs/1602.08773" target="_blank" rel="noopener">Macro vs. Micro Methods in Non-Life Claims Reserving <small>Charpentier y Pigeon (2016), triángulo frente a caso a caso, en inglés</small></a><a class="vid" href="https://www.mdpi.com/2227-9091/7/4/102" target="_blank" rel="noopener">Claim Watching and Individual Claims Reserving Using Classification and Regression Trees <small>De Felice y Moriconi (2019), acceso abierto, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="16-lab-2"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d=0)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+  const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  /* ---- Siniestros de la cartera de auto de Seguros Ejemplo con la receta de la práctica (siniestros.py):
+     costo, abogado y duración del caso. Azar propio (mulberry32, semilla 42). Días desde el 1-1-2021. ---- */
+  function azar(sem){let a=sem>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+  const COB=[['daños propios',1400,.8,6,60],['daños a terceros',1800,.9,15,120],['robo',9000,.5,2,90],['lesiones',6000,1.0,45,420]];
+  const D=(y,m)=>Math.round((Date.UTC(y,m,1)-Date.UTC(2021,0,1))/864e5);
+  const S=(function(){
+    const r=azar(42),nor=()=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r()),ex=m=>-m*Math.log(1-r()),out=[];
+    for(let y=2020;y<=2026;y++){
+      const n=Math.floor(2400*Math.pow(1.05,y-2018)),pl=y<2022?.10:(y===2022?.14:.18);
+      const p=[.56,.26,.08].map(v=>v*(1-pl)/.90).concat([pl]),d0=D(y,0),dy=D(y+1,0)-d0;
+      for(let i=0;i<n;i++){
+        let u=r(),c=0;while(u>p[c]&&c<3){u-=p[c];c++;}
+        const [,med,disp,avm,cim]=COB[c],ocurre=d0+Math.floor(r()*dy),abog=c===3&&r()<.35;
+        let costo=med*Math.exp(disp*nor())*(abog?2:1);if(c<2&&r()<.08)costo=0;
+        const aviso=ocurre+Math.floor(ex(avm*(c===3&&r()<.10?7:1)));
+        const dura=Math.max(3,Math.floor(cim*(abog?2.2:1)*Math.pow(Math.max(costo,1)/med,.25)*(ex(1)+ex(1))*.5));
+        if(aviso>=0)out.push({c,aviso,dura,cierre:aviso+dura});
+      }
+    }
+    return out;
+  })();
+  const TMAX=1100;
+  /* Curva empírica sin censura: fracción con duración > t */
+  function empirica(ds){const s=ds.slice().sort((a,b)=>a-b),n=s.length,pts=[[0,1]];s.forEach((d,i)=>pts.push([d,1-(i+1)/n]));return pts;}
+  /* Kaplan-Meier: en cada cierre, multiplica por (1 − cierres / los que seguían en observación) */
+  function kaplanMeier(obs){
+    const s=obs.slice().sort((a,b)=>a.t-b.t||b.e-a.e);let enRiesgo=s.length,S=1;const pts=[[0,1]];
+    for(let i=0;i<s.length;){let j=i,ev=0;while(j<s.length&&s[j].t===s[i].t){ev+=s[j].e;j++;}
+      if(ev>0){S*=1-ev/enRiesgo;pts.push([s[i].t,S]);}enRiesgo-=j-i;i=j;}
+    return pts;
+  }
+  const valor=(pts,t)=>{let v=1;for(const [x,y] of pts){if(x>t)break;v=y;}return v;};
+  const mediana=pts=>{for(const [x,y] of pts)if(y<=.5)return x;return null;};
+  let E=null;
+  function calcular(){
+    const m=+q('#c16l2-m').value,cut=D(2021,m)-1,cb=+q('#c16l2-cob [aria-pressed="true"]').dataset.c;
+    const g=S.filter(s=>s.aviso<=cut&&(cb<0||s.c===cb));
+    const cer=g.filter(s=>s.cierre<=cut),ab=g.length-cer.length;
+    const obs=g.map(s=>({t:Math.min(s.dura,cut-s.aviso),e:s.cierre<=cut?1:0}));
+    const cur={real:empirica(g.map(s=>s.dura)),solo:empirica(cer.map(s=>s.dura)),hoy:empirica(obs.map(o=>o.t)),km:kaplanMeier(obs)};
+    const muestra=[];const paso=Math.max(1,Math.floor(g.length/20));for(let i=0;i<g.length&&muestra.length<20;i+=paso)muestra.push(g[i]);
+    const tObs=obs.reduce((x,o)=>Math.max(x,o.t),0);
+    return {m,cut,cb,n:g.length,ab,cur,muestra,tObs};
+  }
+  const fecha=m=>{const y=2021+Math.floor((m-1)/12),mm=(m-1)%12;return (mm===11?'31 de diciembre':'fin de '+MES[mm])+' de '+y;};
+  const dTL=canvasWidget(q('#c16l2-tl'),.72,(ctx,w,h)=>{if(!E)return;
+    const t1=D(2027,0),p={l:8,r:8,t:8,b:22},pw=w-p.l-p.r,ph=h-p.t-p.b,X=d=>p.l+Math.min(d,t1)/t1*pw,rh=ph/20;
+    ctx.clearRect(0,0,w,h);ctx.font='11px '+tok('--f-mono');ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.strokeStyle=tok('--grid');for(let y=2021;y<=2027;y++){const x=X(D(y,0));ctx.beginPath();ctx.moveTo(x,p.t);ctx.lineTo(x,p.t+ph);ctx.stroke();if(y<2027&&(w>420||y%2))ctx.fillText(y,X(D(y,6)),p.t+ph+6);}
+    E.muestra.forEach((s,i)=>{const y=p.t+rh*(i+.5),x0=X(s.aviso),xc=X(Math.min(s.cierre,E.cut));
+      if(s.cierre>E.cut){ctx.setLineDash([3,4]);ctx.strokeStyle=tok('--muted');ctx.globalAlpha=.55;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(xc,y);ctx.lineTo(X(s.cierre),y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}
+      ctx.strokeStyle=tok('--accent');ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(xc,y);ctx.stroke();
+      ctx.beginPath();ctx.arc(xc,y,3.6,0,2*Math.PI);
+      if(s.cierre<=E.cut){ctx.fillStyle=tok('--accent');ctx.fill();}else{ctx.fillStyle=tok('--card');ctx.fill();ctx.strokeStyle=tok('--warm');ctx.lineWidth=2;ctx.stroke();}});
+    const xc=X(E.cut);ctx.strokeStyle=tok('--warm');ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xc,p.t);ctx.lineTo(xc,p.t+ph);ctx.stroke();
+  });
+  const COL={real:'--ink',solo:'--warm',hoy:'--c-fis',km:'--accent'};
+  const dSV=canvasWidget(q('#c16l2-sv'),.72,(ctx,w,h)=>{if(!E)return;
+    const p={l:38,r:8,t:8,b:22},pw=w-p.l-p.r,ph=h-p.t-p.b,X=t=>p.l+t/TMAX*pw,Y=v=>p.t+(1-v)*ph;
+    ctx.clearRect(0,0,w,h);ctx.font='11px '+tok('--f-mono');ctx.strokeStyle=tok('--grid');ctx.fillStyle=tok('--muted');ctx.lineWidth=1;
+    for(let v=0;v<=1.001;v+=.25){ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(p.l+pw,Y(v));ctx.stroke();ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(nf(100*v)+'%',p.l-4,Y(v));}
+    ctx.textAlign='center';ctx.textBaseline='top';for(let t=0;t<=TMAX;t+=200)ctx.fillText(t,X(t),p.t+ph+6);
+    ctx.setLineDash([4,4]);ctx.strokeStyle=tok('--muted');ctx.beginPath();ctx.moveTo(p.l,Y(.5));ctx.lineTo(p.l+pw,Y(.5));ctx.stroke();ctx.setLineDash([]);
+    ['solo','hoy','km','real'].forEach(k=>{ctx.strokeStyle=tok(COL[k]);ctx.lineWidth=k==='real'?2:2.4;ctx.setLineDash(k==='real'?[2,3]:[]);ctx.beginPath();let prev=1;ctx.moveTo(X(0),Y(1));
+      for(const [x,y] of E.cur[k]){if(x>TMAX)break;ctx.lineTo(X(x),Y(prev));ctx.lineTo(X(x),Y(y));prev=y;}ctx.lineTo(X(k==='km'?Math.min(TMAX,E.tObs):TMAX),Y(prev));ctx.stroke();ctx.setLineDash([]);});
+  });
+  const dias=v=>v===null?'no se alcanza todavía':nf(v)+' días';
+  function pintar(){
+    E=calcular();q('#c16l2-m-o').textContent=fecha(E.m);dTL();dSV();
+    const md={};for(const k in E.cur)md[k]=mediana(E.cur[k]);
+    const s1={};for(const k in E.cur)s1[k]=valor(E.cur[k],365);
+    const pAb=E.ab/E.n;
+    let txt;
+    if(pAb>.15)txt='<span class="warn">Con '+nf(100*pAb,0)+' % de los casos abiertos, ignorarlos engaña:</span> los que siguen abiertos son justamente los largos, así que la curva roja cae demasiado rápido y promete cierres que no van a ocurrir. Contarlos como cerrados hoy también acorta. Kaplan-Meier usa a cada abierto mientras lo vio abierto, y se queda cerca de la real.';
+    else if(pAb>.04)txt='Con '+nf(100*pAb,0)+' % de abiertos, el error de ignorarlos ya se nota en la cola: la curva roja se despega de la real después de unos cientos de días. Mueve el corte hacia atrás para ver cuánto empeora.';
+    else txt='<span class="ok">Casi todos los casos ya cerraron</span> ('+nf(100*pAb,0)+' % abiertos): las cuatro curvas se juntan. La censura importa cuando el corte llega temprano o la cobertura es lenta, como las lesiones.';
+    q('#c16l2-out').innerHTML='<span class="big">Mediana de días hasta el cierre: real '+dias(md.real)+' · Kaplan-Meier '+dias(md.km)+' · ignorando los abiertos '+dias(md.solo)+' · abiertos como cerrados hoy '+dias(md.hoy)+'</span>'+
+      '<span>Siguen abiertos al año del aviso: real '+nf(100*s1.real,0)+' % · Kaplan-Meier '+nf(100*s1.km,0)+' % · ignorando los abiertos '+nf(100*s1.solo,0)+' %</span>'+
+      '<span>'+txt+'</span>'+
+      '<span class="hint">'+nf(E.n)+' siniestros avisados desde enero de 2021 hasta el corte; '+nf(E.ab)+' siguen abiertos (datos censurados). Kaplan-Meier no ve el futuro punteado: solo sabe que esos casos duraron al menos hasta el corte. Si la curva no baja del 50 %, la mediana todavía no se puede estimar.</span>';
+  }
+  q('#c16l2-m').addEventListener('input',pintar);
+  q('#c16l2-cob').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{q('#c16l2-cob').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));pintar();}));
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="16-lab-1"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d=0)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+  const M=v=>nf(v/1e6,1);
+  /* ---- Generador de la cartera de auto de Seguros Ejemplo: la misma receta de la práctica (siniestros.py),
+     con su propio azar (mulberry32, semilla 42). Días contados desde el 1 de enero de 2018. ---- */
+  function azar(sem){let a=sem>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+  const COB=[ /* nombre, mediana, dispersión, aviso medio, cierre medio, pagos máx. */
+    ['daños propios',1400,.8,6,60,2],['daños a terceros',1800,.9,15,120,3],['robo',9000,.5,2,90,1],['lesiones',6000,1.0,45,420,8]];
+  const LES=3,D0=y=>Math.round((Date.UTC(y,0,1)-Date.UTC(2018,0,1))/864e5);
+  function simular(mezcla){
+    const r=azar(42),nor=()=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r()),ex=m=>-m*Math.log(1-r());
+    const out=[];
+    for(let y=2018;y<=2023;y++){
+      const n=Math.floor(2400*Math.pow(1.05,y-2018));
+      const pl=!mezcla||y<2022?.10:(y===2022?.14:.18);
+      const base=[.56,.26,.08].map(v=>v*(1-pl)/.90);const p=[...base,pl];const tot=p.reduce((s,v)=>s+v,0);
+      const d0=D0(y),dy=D0(y+1)-d0;
+      for(let i=0;i<n;i++){
+        let u=r()*tot,c=0;while(u>p[c]&&c<3){u-=p[c];c++;}
+        const [,med,disp,avm,cim,pmax]=COB[c];
+        const ocurre=d0+Math.floor(r()*dy),edad=Math.min(80,Math.max(18,Math.round(41+12*nor())));
+        const abog=c===LES&&r()<.35;
+        let costo=med*Math.exp(disp*nor())*(abog?2:1)*Math.pow(1.04,y-2018)*(edad<25?1.25:1);
+        if(c<2&&r()<.08)costo=0;
+        const aviso=ocurre+Math.floor(ex(avm*(c===LES&&r()<.10?7:1)));
+        const dura=Math.max(3,Math.floor(cim*(abog?2.2:1)*Math.pow(Math.max(costo,1)/med,.25)*(ex(1)+ex(1))*.5));
+        const cierre=aviso+dura,fab=abog?aviso+Math.floor((.1+.4*r())*dura):-1;
+        const k=costo===0?0:1+Math.floor(r()*pmax);
+        const f=[];for(let j=0;j<k;j++)f.push(aviso+1+Math.floor(r()*dura));f.sort((a,b)=>a-b);if(k)f[k-1]=cierre;
+        const w=f.map(()=>ex(1)),sw=w.reduce((s,v)=>s+v,0),pag=f.map((d,j)=>[d,costo*w[j]/sw]);
+        const rev=new Set([aviso]);for(let j=0;j<k-1;j++)rev.add(f[j]);for(let d=aviso+90;d<cierre;d+=90)rev.add(d);
+        const res=[];let pagado=0,j=0;const sesgo=c===LES?-.35:.10;
+        [...rev].sort((a,b)=>a-b).forEach(d=>{
+          while(j<k&&pag[j][0]<=d){pagado+=pag[j][1];j++;}
+          const fr=(d-aviso)/dura,falta=Math.max(costo-pagado,0);let v;
+          if(d===aviso)v=med*(c===LES?.8:1);
+          else{const s=abog&&d>=fab?0:sesgo*(1-fr);v=falta*Math.exp(s+(.6*(1-fr)+.15)*nor());}
+          res.push([d,v]);});
+        out.push({c,y,ocurre,aviso,cierre,costo,pag,res});
+      }
+    }
+    return out;
+  }
+  const cache={};
+  const datos=m=>cache[m]||(cache[m]=simular(m));
+  const pagadoA=(s,d)=>{let t=0;for(const p of s.pag){if(p[0]>d)break;t+=p[1];}return t;};
+  const reservaA=(s,d)=>{let v=0;for(const x of s.res){if(x[0]>d)break;v=x[1];}return v;};
+  const abierto=(s,d)=>s.aviso<=d&&s.cierre>d;
+  /* Triángulo acumulado al corte Y: T[a][k] = pagado hasta el 31-12 de a+k por los ocurridos en a */
+  function triangulo(S,Y,filtro){
+    const T={};for(let a=2018;a<=Y;a++)T[a]=new Array(Y-a+1).fill(0);
+    S.forEach(s=>{if(s.y>Y||!filtro(s))return;s.pag.forEach(([d,v])=>{for(let k=0;k<=Y-s.y;k++)if(d<D0(s.y+k+1))T[s.y][k]+=v;});});
+    return T;
+  }
+  function chainLadder(T,Y){
+    const n=Y-2018+1,f=[];
+    for(let k=1;k<n;k++){let num=0,den=0;for(let a=2018;a<=Y-k;a++){num+=T[a][k];den+=T[a][k-1];}f.push(den>0?num/den:1);}
+    const res={},proy={};
+    for(let a=2018;a<=Y;a++){const row=T[a].slice();for(let k=row.length;k<n;k++)row.push(row[k-1]*f[k-1]);proy[a]=row;res[a]=row[n-1]-T[a][T[a].length-1];}
+    return {f,res,proy};
+  }
+  function calcular(){
+    const mezcla=q('#c16l1-mix').getAttribute('aria-pressed')==='true',Y=+q('#c16l1-y').value,S=datos(mezcla),c=D0(Y+1)-1;
+    const T=triangulo(S,Y,()=>true),cl=chainLadder(T,Y);
+    const clL=chainLadder(triangulo(S,Y,s=>s.c===LES),Y),clR=chainLadder(triangulo(S,Y,s=>s.c!==LES),Y);
+    const R={real:{},cl:{},seg:{},aj:{},caso:{}};
+    for(let a=2018;a<=Y;a++){R.real[a]=0;R.aj[a]=0;R.caso[a]=0;R.cl[a]=cl.res[a];R.seg[a]=clL.res[a]+clR.res[a];}
+    /* Caso a caso, versión tabla: corrección de la reserva del ajustador por cobertura y edad del caso,
+       aprendida con las fotos de dos y tres años antes, con lo que se sabe hoy de cada siniestro */
+    const sabido=s=>s.cierre<=c?s.costo:pagadoA(s,c)+reservaA(s,c);
+    const num=[[0,0],[0,0],[0,0],[0,0]],den=[[0,0],[0,0],[0,0],[0,0]];
+    [Y-2,Y-3].filter(v=>v>=2018).forEach(v=>{const c0=D0(v+1)-1;S.forEach(s=>{if(!abierto(s,c0))return;const b=c0-s.ocurre<365?0:1;
+      num[s.c][b]+=Math.max(sabido(s)-pagadoA(s,c0),0);den[s.c][b]+=reservaA(s,c0);});});
+    const fac=num.map((r,i)=>r.map((v,b)=>den[i][b]>0?v/den[i][b]:1));
+    S.forEach(s=>{
+      if(s.ocurre>c)return;
+      if(s.cierre>c)for(const [d,v] of s.pag)if(d>c)R.real[s.y]+=v;
+      if(abierto(s,c)){const v=reservaA(s,c);R.aj[s.y]+=v;R.caso[s.y]+=v*fac[s.c][c-s.ocurre<365?0:1];}
+    });
+    /* IBNR por cobertura: cuántos siniestros se avisan tarde y cuánto cuestan, según los años viejos */
+    const hist=S.filter(s=>s.y<=Math.max(2018,Y-2)&&s.y<Y&&s.aviso<=c);let ibnr=0;
+    for(let i=0;i<4;i++){const h=hist.filter(s=>s.c===i);if(!h.length)continue;
+      for(let d=0;d<730;d+=30){
+        const av=S.filter(s=>s.c===i&&s.aviso<=c&&s.ocurre>c-d-30&&s.ocurre<=c-d).length;
+        const t=h.filter(s=>s.aviso-s.ocurre>d+15);if(!t.length)continue;const p=t.length/h.length;
+        const v=av*p/(1-p)*t.reduce((a,s)=>a+sabido(s),0)/t.length;ibnr+=v;R.caso[d<365?Y:Math.max(2018,Y-1)]+=v;}}
+    const sum=o=>Object.values(o).reduce((a,v)=>a+v,0);
+    const nAb=S.filter(s=>abierto(s,c)).length,nIb=S.filter(s=>s.ocurre<=c&&s.aviso>c).length;
+    const pl=S.filter(s=>s.y===Y).reduce((a,s)=>a+(s.c===LES),0)/S.filter(s=>s.y===Y).length;
+    return {Y,mezcla,T,cl:q('#c16l1-seg').getAttribute('aria-pressed')==='true'?null:cl,R,ibnr,nAb,nIb,pl,tot:{real:sum(R.real),cl:sum(R.cl),seg:sum(R.seg),aj:sum(R.aj),caso:sum(R.caso)}};
+  }
+  let E=null;
+  const dT=canvasWidget(q('#c16l1-tri'),.62,(ctx,w,h)=>{if(!E)return;
+    const n=6,p={l:46,t:24,r:6,b:6},cw=(w-p.l-p.r)/n,ch=(h-p.t-p.b)/n;
+    ctx.clearRect(0,0,w,h);ctx.font='11px '+tok('--f-mono');ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=tok('--muted');for(let k=0;k<n;k++)ctx.fillText((12*(k+1))+'m',p.l+cw*(k+.5),p.t/2);
+    const segu=!E.cl,proy=segu?null:E.cl.proy;
+    for(let a=2018;a<=2023;a++){const i=a-2018,yy=p.t+ch*i;ctx.fillStyle=a<=E.Y?tok('--ink'):tok('--line');ctx.textAlign='right';ctx.fillText(a,p.l-6,yy+ch/2);ctx.textAlign='center';
+      if(a>E.Y)continue;
+      for(let k=0;k<n;k++){const x=p.l+cw*k;
+        if(k<E.T[a].length){ctx.fillStyle=tok('--accent-soft');ctx.fillRect(x+1,yy+1,cw-2,ch-2);
+          if(k===E.T[a].length-1){ctx.strokeStyle=tok('--accent');ctx.lineWidth=2;ctx.strokeRect(x+1,yy+1,cw-2,ch-2);}
+          ctx.fillStyle=tok('--ink');ctx.fillText(M(E.T[a][k]),x+cw/2,yy+ch/2);}
+        else if(k<E.Y-2018+1){ctx.setLineDash([3,3]);ctx.strokeStyle=tok('--warm');ctx.lineWidth=1;ctx.strokeRect(x+2,yy+2,cw-4,ch-4);ctx.setLineDash([]);
+          ctx.fillStyle=tok('--warm');ctx.fillText(segu?'·':M(proy[a][k]),x+cw/2,yy+ch/2);}
+      }}
+  });
+  const dR=canvasWidget(q('#c16l1-res'),.62,(ctx,w,h)=>{if(!E)return;
+    const R=E.R,anos=[];for(let a=2018;a<=E.Y;a++)anos.push(a);
+    const mx=Math.max(1,...anos.map(a=>Math.max(R.real[a],R.cl[a],R.seg[a],R.caso[a],R.aj[a])))*1.1;
+    const p={l:40,r:8,t:10,b:24},pw=w-p.l-p.r,ph=h-p.t-p.b,bw=pw/anos.length,Y=v=>p.t+ph*(1-v/mx);
+    ctx.clearRect(0,0,w,h);ctx.font='11px '+tok('--f-mono');
+    const paso=mx>8e6?2e6:mx>4e6?1e6:5e5;ctx.strokeStyle=tok('--grid');ctx.fillStyle=tok('--muted');ctx.textAlign='right';ctx.textBaseline='middle';
+    for(let v=0;v<=mx;v+=paso){ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(p.l+pw,Y(v));ctx.stroke();ctx.fillText(nf(v/1e6,1),p.l-4,Y(v));}
+    const clv=E.cl?R.cl:R.seg;
+    anos.forEach((a,i)=>{const cx=p.l+bw*(i+.5);
+      ctx.fillStyle=tok('--line');ctx.fillRect(cx-bw*.32,Y(R.real[a]),bw*.64,Y(0)-Y(R.real[a]));
+      ctx.strokeStyle=tok('--muted');ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx-bw*.36,Y(R.aj[a]));ctx.lineTo(cx+bw*.36,Y(R.aj[a]));ctx.stroke();
+      const yd=Y(clv[a]),xd=cx-bw*.14;ctx.fillStyle=tok('--warm');ctx.beginPath();ctx.moveTo(xd,yd-6);ctx.lineTo(xd+6,yd);ctx.lineTo(xd,yd+6);ctx.lineTo(xd-6,yd);ctx.closePath();ctx.fill();
+      ctx.fillStyle=tok('--accent');ctx.beginPath();ctx.arc(cx+bw*.14,Y(R.caso[a]),5.5,0,2*Math.PI);ctx.fill();
+      ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(a,cx,p.t+ph+6);});
+  });
+  const pct=(v,r)=>(v>=r?'+':'−')+nf(Math.abs(100*(v/r-1)),0)+' %';
+  function pintar(){
+    E=calcular();q('#c16l1-y-o').textContent=E.Y;dT();dR();
+    const t=E.tot,clT=E.cl?t.cl:t.seg,nom=E.cl?'Chain ladder (un triángulo)':'Chain ladder (lesiones y resto por separado)';
+    let txt;
+    if(E.mezcla&&E.cl&&E.Y>=2022)txt='<span class="warn">El triángulo no sabe que cambió la mezcla.</span> En '+E.Y+' el '+nf(100*E.pl,0)+' % de los siniestros son lesiones, que tardan años en pagarse, pero los factores salen de años con 10 %: el chain ladder proyecta el año más reciente como si se pagara rápido. El caso a caso mira la cobertura de cada abierto. Prueba el triángulo por cobertura.';
+    else if(E.mezcla&&!E.cl&&E.Y>=2022)txt='<span class="ok">Separar las lesiones arregla buena parte del triángulo:</span> cada grupo tiene su propio patrón de pagos. Fíjate en los años viejos: ahí el chain ladder casi no deja reserva, porque sus últimos factores salen de un solo año, y el caso a caso sí ve los juicios de lesiones que siguen abiertos.';
+    else if(!E.mezcla)txt='Sin cambio de mezcla, la cartera se paga siempre al mismo ritmo y el triángulo acierta mejor: es su supuesto central. Las diferencias que quedan vienen de los años viejos, donde el triángulo no tiene con qué proyectar la cola.';
+    else txt='Antes de 2022 la mezcla no había cambiado: el triángulo y el caso a caso dan cifras parecidas. Mueve el corte a 2022 o 2023 y mira qué pasa con el año más reciente.';
+    q('#c16l1-out').innerHTML='<span class="big">Lo que de verdad se pagó después del corte: US$ '+M(t.real)+' millones</span>'+
+      '<span>'+nom+': US$ '+M(clT)+' M ('+pct(clT,t.real)+') · caso a caso con IBNR: US$ '+M(t.caso)+' M ('+pct(t.caso,t.real)+') · suma de los ajustadores, sin IBNR: US$ '+M(t.aj)+' M ('+pct(t.aj,t.real)+')</span>'+
+      '<span>'+txt+'</span>'+
+      '<span class="hint">Al corte hay '+nf(E.nAb)+' siniestros abiertos y '+nf(E.nIb)+' ocurridos que nadie avisó todavía; el caso a caso les suma US$ '+M(E.ibnr)+' M de IBNR. El caso a caso de este laboratorio es una tabla de correcciones por cobertura y edad del caso, no el boosting de la práctica: por eso sus cifras difieren de las de la práctica.</span>';
+  }
+  q('#c16l1-y').addEventListener('input',pintar);
+  ['#c16l1-mix','#c16l1-seg'].forEach(id=>q(id).addEventListener('click',e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');pintar();}));
+  pintar();
+})();
+</script>
+</body>
+</html>

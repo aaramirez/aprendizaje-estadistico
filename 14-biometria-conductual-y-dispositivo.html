@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Biometría conductual · Aprendizaje automático · Aprendizaje automático</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo aprende una máquina de los datos: regresión, clasificación, validación, métricas, árboles y ensambles, SVM, aprendizaje no supervisado, pipelines e interpretabilidad, y su uso contra el fraude y el riesgo con grafos, biometría conductual, telemática y reservas siniestro a siniestro, con scikit-learn corriendo en la página.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="biometria-conductual-y-dispositivo">
+<header class="topbar"><a class="brand" href="index.html">Aprendizaje <b>automático</b></a><span class="eyebrow">Curso visual e interactivo · Datos e inteligencia artificial</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 14 DE 16</span><h1>Biometría conductual y huella del dispositivo</h1><p class="lede">La clave correcta ya no prueba quién la escribe. Este capítulo mide cómo escribe una persona y desde qué equipo entra, y la compara con su propia historia: tiempos entre teclas, la huella del dispositivo, detectores de una sola clase, tasas de falsa aceptación y de falso rechazo, perfiles armados con pocas sesiones y una puntuación de riesgo que decide si se deja pasar, se pregunta o se bloquea. Con tu propio tecleo, medido en la página sin salir de ella.</p></header>
+<section><div class="prose"><p>El capítulo 13 buscó el fraude en las relaciones entre cuentas. Este mira dentro de una sola sesión, y reúne tres ideas del curso: la detección de anomalías del <a href="09-no-supervisado.html">capítulo 09</a>, el umbral que se elige por el costo de los errores del <a href="05-metricas.html">capítulo 05</a> y la partición por grupo del <a href="04-validacion.html">capítulo 04</a>, que aquí será por persona.</p><p>Aurora Salcedo, científica de datos del equipo antifraude de Banco Ejemplo, recibe una pregunta que parece simple. Un domingo a las 23:05, quien encontró la cartera robada de Patricia Rojas llamó al banco haciéndose pasar por ella para cambiar el celular registrado, y lo frenó una aprobación en la app: la app estaba en el teléfono de Patricia, no en el suyo. La pregunta del comité es la inversa: ¿y si algún día el intruso tiene la clave y entra a la app desde otro equipo? La clave sería correcta. ¿Qué más puede decir el banco sobre quién está del otro lado?</p></div></section>
+<section><h2>La analogía de la firma: no importa qué escribes, sino cómo lo escribes</h2><div class="analogia"><b>Imagínalo así</b><p>Dos personas pueden escribir el mismo nombre, con la misma letra y en el mismo papel, y un perito distingue cuál es la firma verdadera. No mira qué dice, sino cómo se trazó: la presión, la velocidad, dónde el trazo duda. Un falsificador copia la forma; el ritmo le cuesta mucho más.</p></div><div class="prose"><p>La <b>biometría conductual</b> (<i>behavioral biometrics</i>) mide cómo hace algo una persona, no qué sabe ni qué tiene: el ritmo con que escribe, cómo toca la pantalla, cómo sostiene el teléfono. Se distingue de la biometría física, la huella dactilar o el rostro, en dos cosas. No pide un gesto especial, porque se mide mientras la persona usa la app como siempre. Y no da un «sí» o un «no» seguro, sino un grado de parecido que cambia con el cansancio, el apuro o un teclado distinto.</p><p>La segunda fuente de este capítulo no es la persona sino su equipo. La <b>huella del dispositivo</b> (<i>device fingerprint</i>) es el conjunto de rasgos que el teléfono o el navegador dejan ver al conectarse: modelo, sistema, idioma, zona horaria, red. Ninguno identifica solo; juntos casi siempre distinguen a un equipo de otros.</p><p>Las dos se usan igual: no se comparan con una lista de culpables, sino con la historia de la misma persona. Ese es el giro del capítulo. En los capítulos anteriores, un modelo aprendía de miles de clientes qué separa a los que cancelan de los que no. Aquí no hay ejemplos de «Patricia falsa»: solo hay a Patricia, y la pregunta es si esta sesión se parece a ella.</p></div></section>
+<section><h2>Señales de tecleo, ratón y toque: tiempos entre teclas, presión, trayectorias y ritmo</h2><div class="analogia"><b>Imagínalo así</b><p>Los radiotelegrafistas reconocían a un colega por cómo marcaba el código Morse, aunque los puntos y las rayas fueran los mismos: cada mano tenía su cadencia. Una frase escrita en un teclado tiene la misma cadencia, y se puede medir al milisegundo.</p></div><div class="prose"><p>Al escribir, cada tecla produce dos eventos: cuando se aprieta y cuando se suelta. En un navegador son los eventos <code>keydown</code> y <code>keyup</code>, y su momento exacto se lee con <code>performance.now()</code>, un reloj de alta resolución que cuenta milisegundos desde que se abrió la página. Con esos dos momentos por tecla salen las medidas de la <b>dinámica de tecleo</b> (<i>keystroke dynamics</i>):</p><ul><li><b>Tiempo de sostener</b> (<i>hold time</i> o <i>dwell time</i>): cuánto pasa entre apretar y soltar una tecla.</li><li><b>Tiempo de vuelo</b> (<i>flight time</i>): cuánto pasa entre soltar una tecla y apretar la siguiente. Puede ser negativo: quien escribe rápido aprieta la siguiente antes de soltar la anterior.</li><li><b>De apretar a apretar</b> (<i>down-down</i>): la suma de los dos.</li></ul><p>Con la frase «banco ejemplo», de 13 teclas contando el espacio, cada intento da 25 números: 13 de sostener y 12 de vuelo. Ese vector de 25 números es una fila de datos como las de los clientes de Retención, y todo lo que el curso enseñó sobre variables vale aquí.</p></div><figure class="fig fig-esquema" id="14-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:740px" role="img" aria-label="Los tiempos de una pulsación al escribir las tres primeras letras de banco. Cada tecla es una barra que empieza al apretarla y termina al soltarla. El tiempo de sostener es el largo de la barra; el vuelo va de soltar una tecla a apretar la siguiente y puede ser negativo cuando se aprieta la n antes de soltar la a; de apretar a apretar es la suma de los dos. A la derecha, las señales del toque, el ratón y los sensores del teléfono">
+<defs><marker id="c14d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="28" class="t t-b">CÓMO SE ESCRIBE «BAN…»: CADA TECLA, DE APRETAR A SOLTAR</text>
+<path d="M70 300H560" class="ln" marker-end="url(#c14d1-m)"/>
+<text x="560" y="338" class="t t-s t-m" text-anchor="end">tiempo (ms) →</text>
+<g class="t t-s t-mono">
+<text x="80" y="318" text-anchor="middle">0</text><text x="180" y="318" text-anchor="middle">100</text><text x="280" y="318" text-anchor="middle">200</text><text x="380" y="318" text-anchor="middle">300</text><text x="480" y="318" text-anchor="middle">400</text>
+</g>
+<text x="40" y="90" class="t t-b t-mono" text-anchor="middle">b</text>
+<text x="40" y="170" class="t t-b t-mono" text-anchor="middle">a</text>
+<text x="40" y="250" class="t t-b t-mono" text-anchor="middle">n</text>
+<rect x="80" y="72" width="95" height="28" rx="5" class="c-tra"/>
+<rect x="250" y="152" width="120" height="28" rx="5" class="c-tra"/>
+<rect x="340" y="232" width="90" height="28" rx="5" class="c-tra"/>
+<path d="M80 60V290M175 60V290M250 140V290M370 140V290M340 220V290" class="ln ln-d"/>
+<text x="127" y="91" class="t t-s t-b" text-anchor="middle">sostener 95</text>
+<text x="310" y="171" class="t t-s t-b" text-anchor="middle">sostener 120</text>
+<text x="385" y="251" class="t t-s t-b" text-anchor="middle">90</text>
+<path d="M175 120H246" class="ln s-apl" style="stroke-width:2" marker-end="url(#c14d1-m)"/>
+<text x="212" y="134" class="t t-s k-apl" text-anchor="middle">vuelo 75</text>
+<path d="M370 205H344" class="ln s-red" style="stroke-width:2" marker-end="url(#c14d1-m)"/>
+<text x="442" y="214" class="t t-s k-red">vuelo −30: la n se</text>
+<text x="442" y="230" class="t t-s k-red">aprieta antes de</text>
+<text x="442" y="246" class="t t-s k-red">soltar la a</text>
+<path d="M80 50H246" class="ln" style="stroke-width:1.4" marker-end="url(#c14d1-m)"/>
+<text x="163" y="44" class="t t-s t-m" text-anchor="middle">de apretar a apretar: 170 = 95 + 75</text>
+<text x="20" y="352" class="t t-s">Con «banco ejemplo» (13 teclas) salen 25 números por intento: 13 de sostener y 12 de vuelo.</text>
+<text x="20" y="372" class="t t-s t-m">Lo que se mide son tiempos; qué letras se escribieron no hace falta guardarlo.</text>
+<rect x="600" y="44" width="284" height="300" rx="10" class="caja"/>
+<text x="616" y="68" class="t t-xs t-b t-m">OTRAS SEÑALES DEL MISMO TIPO</text>
+<text x="616" y="96" class="t t-b">Toque en la pantalla</text>
+<text x="616" y="116" class="t t-s">presión y área del dedo, dónde cae</text>
+<text x="616" y="132" class="t t-s">cada toque, duración y deslizamientos</text>
+<text x="616" y="164" class="t t-b">Ratón o panel táctil</text>
+<text x="616" y="184" class="t t-s">trayectoria, velocidad, curvas y</text>
+<text x="616" y="200" class="t t-s">pausas antes de cada clic</text>
+<text x="616" y="232" class="t t-b">Sensores del teléfono</text>
+<text x="616" y="252" class="t t-s">inclinación y temblor con que se</text>
+<text x="616" y="268" class="t t-s">sostiene, mano derecha o izquierda</text>
+<text x="616" y="300" class="t t-b">Ritmo de la sesión</text>
+<text x="616" y="320" class="t t-s">orden de las pantallas, tiempo en cada</text>
+<text x="616" y="336" class="t t-s">una, copiar y pegar en vez de escribir</text>
+</svg></div><figcaption><b>Los tiempos de una pulsación.</b> Cada tecla de «ban…» es una barra que empieza al apretarla y termina al soltarla, con el tiempo de izquierda a derecha. El largo de la barra es el tiempo de sostener; la flecha magenta, el vuelo de la b a la a; la flecha azul, un vuelo negativo, porque la n se apretó antes de soltar la a. A la derecha, las otras señales del mismo tipo: el toque, el ratón, los sensores y el ritmo de la sesión.</figcaption></figure><div class="prose"><p>En un teléfono no hay teclado físico, y las señales cambian. El <b>toque</b> da la presión y el área del dedo en las pantallas que la informan, dónde cae cada toque dentro de cada tecla virtual y cómo se desliza el dedo. Los <b>sensores de movimiento</b>, el acelerómetro y el giroscopio, dicen con qué inclinación y con cuánto temblor se sostiene el teléfono mientras se escribe. En una computadora, el <b>ratón</b> deja una trayectoria: las personas mueven el cursor en curvas, aceleran y frenan antes del clic; un programa suele ir en línea recta o saltar. Y la sesión entera tiene su ritmo: en qué orden se recorren las pantallas, cuánto se demora en cada una, si los datos se escriben o se pegan.</p><p>Esas señales no se miden con una sola sesión. Un tiempo de sostener de 120 ms no dice nada en abstracto; dice algo cuando la misma persona suele sostener 95 ms con una variación de 10. La unidad del análisis es la persona contra sí misma.</p></div><div class="lab" id="14-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>¿Es la misma persona?: escribe una frase varias veces, arma tu perfil de tecleo y mira cómo se separa del de otra persona o de un robot</h3></div><p class="hint">El laboratorio captura de verdad tu tecleo con <code>keydown</code>, <code>keyup</code> y <code>performance.now()</code>, y no envía nada fuera de la página. Escribe «banco ejemplo» seis veces para armar tu perfil y después varias veces más para medirte contra él. Luego prueba a otra persona simulada, a un robot que escribe con tiempos constantes y a un robot que copia tu promedio. Mueve el umbral y mira cómo cambian las dos tasas de error. Si estás en un celular, los teclados virtuales no informan las teclas: usa los botones con las muestras simuladas de Patricia.</p><style>
+[id="14-lab-1"] .c14l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="14-lab-1"] .c14l1-priv{font:500 .84rem var(--f-display);color:var(--ink);background:var(--good-soft);border-left:4px solid var(--good);border-radius:0 6px 6px 0;padding:6px 10px}
+[id="14-lab-1"] .c14l1-frase{font:600 1.15rem var(--f-mono);letter-spacing:.04em;color:var(--accent)}
+[id="14-lab-1"] .c14l1-in{font:500 1.05rem var(--f-mono);width:100%;max-width:420px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+[id="14-lab-1"] .c14l1-in:focus{border-color:var(--accent);outline:none}
+[id="14-lab-1"] .c14l1-estado{font:600 .84rem var(--f-display);color:var(--muted);min-height:1.3em}
+[id="14-lab-1"] canvas{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+[id="14-lab-1"] .c14l1-chk{font:500 .86rem var(--f-display);display:flex;gap:6px;align-items:center}
+</style>
+<p class="c14l1-priv">Lo que escribes no sale de esta página: el laboratorio guarda solo cuándo apretaste y soltaste cada tecla, en la memoria de tu navegador. No envía nada a ningún lado y todo se borra al recargar.</p>
+<div><span class="c14l1-rot">Escribe esta frase y pulsa Enter</span><br><span class="c14l1-frase">banco ejemplo</span></div>
+<input id="c14l1-in" class="c14l1-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Escribe banco ejemplo y pulsa Enter" placeholder="banco ejemplo">
+<div class="c14l1-estado" id="c14l1-estado" aria-live="polite"></div>
+<div class="btns" role="group" aria-label="Sin teclado físico">
+  <button type="button" id="c14l1-pat">Sin teclado: 6 muestras de Patricia (simuladas)</button>
+  <button type="button" id="c14l1-pat1">Patricia otra vez (simulada)</button>
+</div>
+<div class="btns" role="group" aria-label="Probar contra el perfil">
+  <button type="button" id="c14l1-otra">Probar: otra persona</button>
+  <button type="button" id="c14l1-rob">Probar: robot constante</button>
+  <button type="button" id="c14l1-imi">Probar: robot que copia el promedio</button>
+  <button type="button" id="c14l1-reset">Empezar de nuevo</button>
+</div>
+<div class="ctls">
+  <label class="ctl">Umbral de distancia: por encima, se rechaza <output id="c14l1-u-o"></output>
+    <input id="c14l1-u" type="range" min="0.5" max="3" step="0.05" value="1.3"></label>
+  <label class="c14l1-chk"><input type="checkbox" id="c14l1-act"> Actualizar el perfil con mis intentos aceptados</label>
+</div>
+<canvas id="c14l1-cv1" role="img" aria-label="El perfil de tecleo: para cada una de las trece teclas, cuánto se sostiene, y para cada uno de los doce pasos entre teclas, cuánto tarda, con la banda de una desviación estándar del perfil y los tiempos del último intento como puntos"></canvas>
+<div class="legend"><span><i style="background:var(--d-casa)"></i>perfil: promedio ± 1 desviación</span><span>puntos: el último intento, con el color de quién lo hizo</span></div>
+<canvas id="c14l1-cv2" role="img" aria-label="Distancia al perfil de cada intento, en orden, con la línea del umbral: los intentos propios en verde, otras personas en naranja, el robot constante en rojo y el robot que copia el promedio en morado"></canvas>
+<div class="legend"><span><i style="background:var(--good)"></i>tú (o Patricia)</span><span><i style="background:var(--warm)"></i>otra persona</span><span><i style="background:var(--c-red)"></i>robot constante</span><span><i style="background:var(--c-apl)"></i>robot que copia</span><span>línea: umbral · franja gris: «demasiado perfecto»</span></div>
+<div class="readout texto" id="c14l1-out" aria-live="polite"></div></div><div class="prose"><p>Lo que el laboratorio enseña en un minuto vale para cualquier sistema. Tu perfil tiene una forma propia, con teclas que sostienes más y pasos entre teclas que te cuestan más. Otra persona escribe la misma frase con otra forma, aunque tenga una velocidad parecida, y su distancia a tu perfil sale alta. El robot de tiempos constantes queda lejísimos: ninguna persona sostiene todas las teclas 50 ms. Y el robot que copia tu promedio pasa cualquier umbral, porque su distancia es casi cero; lo delata justo eso, que ninguna persona escribe tan igual a su propio promedio. Por eso los sistemas reales ponen también un piso: lo demasiado perfecto es sospechoso.</p></div></section>
+<section><h2>La huella del dispositivo y de la sesión: navegador, sistema, red, emuladores y su estabilidad en el tiempo</h2><div class="analogia"><b>Imagínalo así</b><p>Un portero de edificio no pide documentos a cada vecino: los reconoce por el auto, el perro, la hora a la que vuelven. Si un día el vecino llega en un auto prestado, el portero lo nota, pero no llama a la policía: le pregunta. Si llega alguien con las llaves del vecino, a las tres de la mañana y en una moto que nunca vio, la conversación es otra.</p></div><div class="prose"><p>Cuando la app de Banco Ejemplo se conecta, puede leer del teléfono decenas de rasgos: el modelo, la versión del sistema y de la app, el idioma, la zona horaria, el tamaño de la pantalla, si hay un acceso remoto abierto. En la web, el navegador informa su <b>agente de usuario</b> (<i>user agent</i>), el texto que dice qué navegador y sistema es, y deja medir otras cosas, como las fuentes instaladas o la forma exacta en que dibuja un gráfico (las técnicas llamadas <i>canvas</i> y WebGL fingerprinting). Del lado del banco se ve la <b>dirección IP</b> (<i>Internet Protocol address</i>) desde la que llega la conexión y a qué red pertenece: un hogar, un operador móvil, una oficina, un centro de datos.</p><p>La huella sirve por dos propiedades que no siempre van juntas:</p><ul><li><b>Cuánto distingue.</b> El idioma español lo comparten millones de equipos; el identificador de instalación de la app, uno solo.</li><li><b>Cuánto dura.</b> La zona horaria casi nunca cambia; la versión del navegador cambia cada pocas semanas y la IP puede cambiar cada vez que el teléfono pasa del Wi-Fi a los datos.</li></ul></div><figure class="fig fig-comparacion" id="14-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 460" style="min-width:760px" role="img" aria-label="Mapa de las señales de la huella del dispositivo y de la sesión según cuánto distinguen a un equipo de otros, en el eje horizontal, y cuánto duran sin cambiar, en el eje vertical. Arriba a la derecha, lo valioso: el identificador de instalación de la app y el modelo del teléfono. Abajo a la derecha, lo que distingue pero cambia: la dirección IP y la versión del navegador. Arriba a la izquierda, lo que dura pero distingue poco: idioma, zona horaria y sistema operativo. Aparte, en azul, las señales que no se comparan con la historia sino que alertan siempre: emulador, teléfono con root o jailbreak, acceso remoto y automatización">
+<defs><marker id="c14d2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<rect x="80" y="30" width="270" height="170" rx="8" class="caja"/>
+<rect x="350" y="30" width="270" height="170" rx="8" class="d-sis"/>
+<rect x="80" y="200" width="270" height="170" rx="8" class="caja"/>
+<rect x="350" y="200" width="270" height="170" rx="8" class="caja"/>
+<path d="M80 380H630" class="ln" marker-end="url(#c14d2-m)"/>
+<path d="M70 370V24" class="ln" marker-end="url(#c14d2-m)"/>
+<text x="620" y="400" class="t t-s t-b" text-anchor="end">distingue más a un equipo de otros →</text>
+<text x="56" y="370" class="t t-s t-b" transform="rotate(-90 56 370)">dura más sin cambiar →</text>
+<text x="92" y="52" class="t t-xs t-b t-m">DURA, PERO LA COMPARTEN MUCHOS</text>
+<text x="92" y="80" class="t t-s">idioma del sistema</text>
+<text x="92" y="100" class="t t-s">zona horaria</text>
+<text x="92" y="120" class="t t-s">sistema operativo (Android, iOS)</text>
+<text x="92" y="140" class="t t-s">tamaño de la pantalla</text>
+<text x="92" y="174" class="t t-s t-m">sirven sumadas, no solas</text>
+<text x="362" y="52" class="t t-xs t-b k-sis">LO VALIOSO: DURA Y DISTINGUE</text>
+<text x="362" y="80" class="t t-s">identificador de instalación de la app</text>
+<text x="362" y="100" class="t t-s">llave del dispositivo registrada al enrolar</text>
+<text x="362" y="120" class="t t-s">modelo exacto del teléfono</text>
+<text x="362" y="140" class="t t-s">fuentes instaladas, canvas y WebGL</text>
+<text x="362" y="174" class="t t-s t-m">el ancla del «dispositivo de confianza»</text>
+<text x="92" y="222" class="t t-xs t-b t-m">CAMBIA Y DISTINGUE POCO</text>
+<text x="92" y="250" class="t t-s">hora del día</text>
+<text x="92" y="270" class="t t-s">nivel de batería</text>
+<text x="92" y="290" class="t t-s">tipo de conexión (Wi-Fi o datos)</text>
+<text x="92" y="344" class="t t-s t-m">contexto, más que huella</text>
+<text x="362" y="222" class="t t-xs t-b t-m">DISTINGUE, PERO CAMBIA</text>
+<text x="362" y="250" class="t t-s">dirección IP y su red (casa, datos, oficina)</text>
+<text x="362" y="270" class="t t-s">versión del navegador o de la app</text>
+<text x="362" y="290" class="t t-s">versión del sistema</text>
+<text x="362" y="344" class="t t-s t-m">se compara con tolerancia: actualizar es normal</text>
+<rect x="650" y="30" width="236" height="340" rx="10" class="c-red"/>
+<text x="664" y="54" class="t t-xs t-b k-red">ALERTAN SIEMPRE</text>
+<text x="664" y="74" class="t t-s">no se comparan con la historia:</text>
+<text x="664" y="90" class="t t-s">son raros para cualquier clienta</text>
+<text x="664" y="124" class="t t-b">emulador</text>
+<text x="664" y="142" class="t t-s">un teléfono simulado en una PC</text>
+<text x="664" y="176" class="t t-b">root o jailbreak</text>
+<text x="664" y="194" class="t t-s">el sistema perdió sus protecciones</text>
+<text x="664" y="228" class="t t-b">acceso remoto</text>
+<text x="664" y="246" class="t t-s">otra persona maneja la pantalla</text>
+<text x="664" y="280" class="t t-b">automatización</text>
+<text x="664" y="298" class="t t-s">navegador sin interfaz, robot</text>
+<text x="664" y="332" class="t t-b">VPN o centro de datos</text>
+<text x="664" y="350" class="t t-s">la IP no es de un hogar</text>
+<text x="80" y="432" class="t t-s">Una huella suma muchas señales: cada una sola dice poco, juntas distinguen a casi todos los equipos.</text>
+<text x="80" y="450" class="t t-s t-m">La pregunta no es solo «¿esta huella es única?», sino «¿es la de siempre, o un cambio que se explica?».</text>
+</svg></div><figcaption><b>La huella del dispositivo: lo que distingue y lo que dura.</b> Las señales se ubican según cuánto distinguen a un equipo de otros (eje horizontal) y cuánto duran sin cambiar (eje vertical). Arriba a la derecha, resaltado, lo valioso: el identificador de instalación, la llave registrada al enrolar el teléfono, el modelo exacto. Abajo a la derecha, lo que distingue pero cambia y se compara con tolerancia. A la derecha, en azul, las señales que alertan siempre, sin mirar la historia: emulador, root o jailbreak, acceso remoto, automatización y redes de centro de datos.</figcaption></figure><div class="prose"><p>El trabajo de Peter Eckersley en la Electronic Frontier Foundation, de 2010, midió cuánto distingue una huella armada solo con lo que un navegador informaba al pedírselo. En 470.161 navegadores, el 83,6 % tenía una huella que ninguno de los otros compartía, y la huella llevaba al menos 18,1 bits de información: elegido un navegador al azar, cabía esperar que solo uno de cada 286.777 compartiera su huella. También midió la otra propiedad: las huellas cambiaban rápido, pero una regla simple adivinaba el 99,1 % de las veces cuándo una huella nueva era la versión actualizada de una ya vista. Las dos cifras resumen el oficio: casi única, pero no fija.</p><p>Las apps tienen una ventaja sobre la web. Al enrolar el teléfono, la app puede guardar una llave criptográfica en el chip seguro del equipo y firmar con ella cada sesión; esa firma no se copia a otro teléfono. Y los sistemas operativos ofrecen servicios que certifican que la app corre sin modificar en un equipo real: <b>Play Integrity API</b> en Android y <b>App Attest</b> de Apple, que forma parte de DeviceCheck, en iOS. El dispositivo de confianza y su enrolamiento son tema de <a href="https://aaramirez.github.io/banca-digital/temario.html" target="_blank" rel="noopener">Banca digital y omnicanal</a>; aquí interesa qué hace el modelo con esas señales.</p><p>Algunas señales no se comparan con la historia de nadie. Un <b>emulador</b> (<i>emulator</i>), un teléfono simulado en una computadora, es raro para cualquier clienta y muy común en las granjas de fraude, que corren cientos a la vez. Lo mismo un teléfono con <b>root</b> o <b>jailbreak</b> (con las protecciones del sistema desactivadas), una aplicación de acceso remoto abierta durante la sesión o una IP de centro de datos. Esas van como reglas fijas o como variables con mucho peso.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira la huella que deja tu navegador</h3></div><p>Vas a ver con tus propios ojos parte de lo que cualquier sitio puede leer de tu navegador, y cuánto distingue esa combinación. Solo se lee: no se cambia ninguna configuración.</p><ol class="steps"><li><span>Abre cualquier página, por ejemplo este capítulo, y abre las herramientas de desarrollador con F12 (en macOS, Cmd + Opción + I). Ve a la pestaña <b>Consola</b> (<i>Console</i>). Si Chrome te pide escribir <code>allow pasting</code> antes de pegar, escríbelo.</span></li><li><span>Pega esta línea y pulsa Enter:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">({agente: navigator.userAgent, idioma: navigator.language, zona: Intl.DateTimeFormat().resolvedOptions().timeZone, pantalla: screen.width + "x" + screen.height, nucleos: navigator.hardwareConcurrency, tactil: navigator.maxTouchPoints})</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="3" style="counter-reset:st 2"><li><span>Abre <a href="https://coveryourtracks.eff.org/" target="_blank" rel="noopener">Cover Your Tracks</a>, el sitio de la Electronic Frontier Foundation, y pulsa el botón de prueba. Al final, abre el informe detallado de tu huella.</span></li><li><span>Repite el paso 2 en otro navegador o en una ventana privada y compara.</span></li></ol><p><b>Qué observar:</b> en la consola, seis rasgos que tu navegador entrega sin pedir permiso. En el informe de Cover Your Tracks, cuántos bits de información aporta cada rasgo y si tu huella es única entre los visitantes recientes del sitio: los más raros, como la zona horaria poco común o las fuentes instaladas, aportan más bits. En la ventana privada, la mayoría de los rasgos no cambia: la huella no depende de las cookies. Los resultados varían según tu navegador y su versión.</p></div></section>
+<section><h2>Un usuario contra su propio perfil: detección de anomalías con una sola clase y distancias al comportamiento habitual</h2><div class="analogia"><b>Imagínalo así</b><p>Tu médico no compara tu presión con la de un atleta, sino con la tuya de los últimos años. Una presión de 130 puede ser normal en otra persona y una alarma en ti, si siempre tuviste 110.</p></div><div class="prose"><p>El capítulo 09 detectó clientes raros respecto de todos los demás. Aquí cada persona tiene su propio detector, entrenado solo con sus sesiones. Es la <b>clasificación de una clase</b> (<i>one-class classification</i>): el modelo aprende cómo es lo normal para Patricia y mide cuánto se aleja cada sesión nueva, sin haber visto nunca a un impostor. Cuatro detectores sirven para esto:</p><ul><li><b>z por característica.</b> Para cada una de las 25 medidas, cuántas desviaciones estándar se aleja el intento del promedio de la persona, en valor absoluto, y el promedio de esas 25 cantidades. Es lo que mide el laboratorio. Una sola medida rara pesa poco, porque se promedia con las otras 24.</li><li><b>Distancia de Mahalanobis</b> (<i>Mahalanobis distance</i>), propuesta por Prasanta Chandra Mahalanobis en 1936: también mide en desviaciones, pero tiene en cuenta que las medidas se mueven juntas. Si Patricia escribe más lento, suben a la vez el sostener y el vuelo; la distancia de Mahalanobis no castiga eso y sí castiga una combinación que ella nunca hace. Necesita estimar la <b>matriz de covarianza</b> (<i>covariance matrix</i>), cómo varía cada par de medidas, y con 25 medidas son 325 números.</li><li><b>SVM de una clase</b> (<code>OneClassSVM</code>), la máquina de soporte vectorial del <a href="08-svm-y-kernels.html">capítulo 08</a> adaptada para envolver los datos normales con una frontera.</li><li><b>Isolation Forest</b>, del capítulo 09: cuántas preguntas al azar hacen falta para aislar el intento.</li></ul></div><figure class="fig fig-esquema" id="14-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="Un usuario contra su propio perfil, en dos medidas: el tiempo medio de sostener una tecla y el de vuelo entre teclas. Los veinte intentos de Patricia forman una nube inclinada en verde, porque cuando escribe más lento ambos tiempos suben juntos. El rombo punteado es la frontera de la distancia z por característica y deja entrar a cinco de los diez intentos de otra persona, en naranja, que sostiene más y vuela menos. La elipse magenta es la frontera de Mahalanobis, que sigue la inclinación de la nube y no deja entrar a ninguno. El robot constante, un cuadrado azul, queda lejos de todo; el robot que copia el promedio cae justo en el centro">
+<defs><marker id="c14d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<path d="M70 390H570" class="ln" marker-end="url(#c14d3-m)"/><path d="M70 390V24" class="ln" marker-end="url(#c14d3-m)"/>
+<text x="70" y="406" class="t t-s t-mono" text-anchor="middle">60</text>
+<text x="159" y="406" class="t t-s t-mono" text-anchor="middle">80</text>
+<text x="248" y="406" class="t t-s t-mono" text-anchor="middle">100</text>
+<text x="337" y="406" class="t t-s t-mono" text-anchor="middle">120</text>
+<text x="426" y="406" class="t t-s t-mono" text-anchor="middle">140</text>
+<text x="515" y="406" class="t t-s t-mono" text-anchor="middle">160</text>
+<text x="64" y="394" class="t t-s t-mono" text-anchor="end">40</text>
+<text x="64" y="314" class="t t-s t-mono" text-anchor="end">80</text>
+<text x="64" y="234" class="t t-s t-mono" text-anchor="end">120</text>
+<text x="64" y="154" class="t t-s t-mono" text-anchor="end">160</text>
+<text x="64" y="74" class="t t-s t-mono" text-anchor="end">200</text>
+<text x="560" y="424" class="t t-s t-b" text-anchor="end">tiempo medio de sostener una tecla (ms) →</text>
+<text x="22" y="390" class="t t-s t-b" transform="rotate(-90 22 390)">tiempo medio de vuelo entre teclas (ms) →</text>
+<path d="M432.8 247.0 L273.3 119.5 L113.7 247.0 L273.3 374.5 Z" style="fill:none;stroke:var(--d-casa);stroke-width:2;stroke-dasharray:6 4"/>
+<path d="M171.9 233.2 L177.3 225.8 L183.3 218.4 L189.9 211.2 L197.0 204.3 L204.5 197.6 L212.6 191.3 L221.0 185.3 L229.7 179.7 L238.7 174.5 L247.9 169.7 L257.3 165.5 L266.8 161.8 L276.3 158.6 L285.8 156.0 L295.2 153.9 L304.5 152.4 L313.6 151.6 L322.4 151.3 L330.9 151.7 L339.1 152.6 L346.8 154.1 L354.1 156.3 L360.9 159.0 L367.1 162.2 L372.7 166.0 L377.7 170.3 L382.0 175.1 L385.7 180.4 L388.6 186.0 L390.8 192.1 L392.3 198.5 L393.0 205.2 L392.9 212.2 L392.1 219.4 L390.6 226.7 L388.3 234.2 L385.2 241.8 L381.5 249.4 L377.1 257.0 L372.0 264.5 L366.3 271.9 L360.0 279.2 L353.2 286.3 L345.9 293.1 L338.1 299.6 L329.8 305.8 L321.3 311.6 L312.4 317.0 L303.3 322.0 L294.0 326.4 L284.6 330.4 L275.0 333.9 L265.5 336.8 L256.1 339.1 L246.7 340.9 L237.5 342.1 L228.5 342.6 L219.8 342.6 L211.5 342.0 L203.5 340.7 L196.0 338.9 L189.0 336.5 L182.5 333.5 L176.6 329.9 L171.3 325.9 L166.6 321.3 L162.6 316.3 L159.3 310.9 L156.8 305.0 L154.9 298.8 L153.9 292.2 L153.5 285.4 L153.9 278.3 L155.1 271.0 L157.1 263.6 L159.7 256.0 L163.1 248.4 L167.2 240.8 L171.9 233.2 Z" style="fill:none;stroke:var(--c-apl);stroke-width:2"/>
+<circle cx="278.5" cy="322.2" r="5" style="fill:var(--good)"/>
+<circle cx="273.4" cy="265.1" r="5" style="fill:var(--good)"/>
+<circle cx="291.9" cy="240.0" r="5" style="fill:var(--good)"/>
+<circle cx="344.4" cy="199.9" r="5" style="fill:var(--good)"/>
+<circle cx="200.5" cy="202.1" r="5" style="fill:var(--good)"/>
+<circle cx="273.4" cy="258.5" r="5" style="fill:var(--good)"/>
+<circle cx="299.6" cy="247.9" r="5" style="fill:var(--good)"/>
+<circle cx="317.1" cy="225.9" r="5" style="fill:var(--good)"/>
+<circle cx="261.5" cy="264.2" r="5" style="fill:var(--good)"/>
+<circle cx="244.6" cy="276.2" r="5" style="fill:var(--good)"/>
+<circle cx="223.8" cy="238.7" r="5" style="fill:var(--good)"/>
+<circle cx="267.4" cy="267.9" r="5" style="fill:var(--good)"/>
+<circle cx="260.5" cy="241.1" r="5" style="fill:var(--good)"/>
+<circle cx="214.2" cy="301.8" r="5" style="fill:var(--good)"/>
+<circle cx="248.8" cy="236.0" r="5" style="fill:var(--good)"/>
+<circle cx="308.6" cy="229.5" r="5" style="fill:var(--good)"/>
+<circle cx="223.9" cy="268.2" r="5" style="fill:var(--good)"/>
+<circle cx="247.5" cy="247.2" r="5" style="fill:var(--good)"/>
+<circle cx="334.1" cy="169.4" r="5" style="fill:var(--good)"/>
+<circle cx="351.9" cy="238.3" r="5" style="fill:var(--good)"/>
+<circle cx="345.0" cy="303.1" r="5" style="fill:var(--warm)"/>
+<circle cx="393.6" cy="300.0" r="5" style="fill:var(--warm)"/>
+<circle cx="364.4" cy="302.7" r="5" style="fill:var(--warm)"/>
+<circle cx="320.4" cy="321.2" r="5" style="fill:var(--warm)"/>
+<circle cx="339.1" cy="299.7" r="5" style="fill:var(--warm)"/>
+<circle cx="385.7" cy="303.2" r="5" style="fill:var(--warm)"/>
+<circle cx="340.8" cy="308.6" r="5" style="fill:var(--warm)"/>
+<circle cx="383.2" cy="302.3" r="5" style="fill:var(--warm)"/>
+<circle cx="406.0" cy="317.9" r="5" style="fill:var(--warm)"/>
+<circle cx="340.3" cy="310.8" r="5" style="fill:var(--warm)"/>
+<path d="M86.3 364.0h12v12h-12z" style="fill:var(--c-red)"/>
+<circle cx="273.3" cy="247.0" r="5" style="fill:var(--card);stroke:var(--c-red);stroke-width:2.5"/>
+<text x="97" y="358" class="t t-s k-red">robot constante</text>
+<text x="84" y="64" class="t t-s t-b">robot que copia el promedio:</text>
+<text x="84" y="80" class="t t-s t-b">cae justo en el centro</text>
+<path d="M150 86L273.3 247.0" class="ln" style="stroke-width:1.2"/>
+<rect x="590" y="30" width="296" height="360" rx="10" class="caja"/>
+<circle cx="610" cy="56" r="6" style="fill:var(--good)"/><text x="624" y="60" class="t t-s">20 intentos de Patricia: su perfil</text>
+<circle cx="610" cy="80" r="6" style="fill:var(--warm)"/><text x="624" y="84" class="t t-s">10 intentos de otra persona</text>
+<path d="M600 104h20" style="stroke:var(--d-casa);stroke-width:2;stroke-dasharray:6 4"/><text x="624" y="108" class="t t-s">z por característica: rombo</text>
+<path d="M600 128h20" style="stroke:var(--c-apl);stroke-width:2"/><text x="624" y="132" class="t t-s">Mahalanobis: elipse</text>
+<line x1="604" y1="150" x2="872" y2="150" class="ln"/>
+<text x="604" y="174" class="t t-s">Las dos fronteras envuelven a todos</text>
+<text x="604" y="190" class="t t-s">los intentos de Patricia.</text>
+<text x="604" y="216" class="t t-s">El rombo mide cada eje por separado</text>
+<text x="604" y="232" class="t t-s">y deja entrar a <tspan class="t-b k-warm">5 de 10</tspan> intentos</text>
+<text x="604" y="248" class="t t-s">ajenos: sostienen más y vuelan menos.</text>
+<text x="604" y="274" class="t t-s">La elipse aprende que en Patricia los</text>
+<text x="604" y="290" class="t t-s">dos tiempos suben juntos: no deja</text>
+<text x="604" y="306" class="t t-s">entrar a <tspan class="t-b k-apl">ninguno</tspan>.</text>
+<text x="604" y="332" class="t t-s t-m">Con 25 medidas, 20 muestras y dudas</text>
+<text x="604" y="348" class="t t-s t-m">ocasionales, la elipse se estima mal</text>
+<text x="604" y="364" class="t t-s t-m">y pierde: lo mide la práctica.</text>
+</svg></div><figcaption><b>Un usuario contra su propio perfil, en dos medidas.</b> Los 20 intentos de Patricia (verdes) forman una nube inclinada: cuando escribe más lento, sube el sostener y sube el vuelo. El rombo punteado es la frontera de z por característica y la elipse magenta, la de Mahalanobis; las dos envuelven a todos los intentos de Patricia. Los diez intentos de otra persona (naranjas), que sostiene más y vuela menos, entran cinco al rombo y ninguno a la elipse. El robot constante queda lejos; el que copia el promedio, en el centro.</figcaption></figure><div class="prose"><p>Para elegir un umbral hacen falta dos tasas de error, que son las del capítulo 05 con otro nombre:</p><ul><li><b>Tasa de falsa aceptación</b> (FAR, <i>false acceptance rate</i>): la proporción de intentos ajenos que el detector deja pasar.</li><li><b>Tasa de falso rechazo</b> (FRR, <i>false rejection rate</i>): la proporción de intentos de la persona que el detector rechaza.</li></ul><p>Al subir el umbral de distancia baja la FRR y sube la FAR. El punto donde se cruzan es la <b>tasa de error igual</b> (EER, <i>equal error rate</i>), la cifra con que se comparan los detectores en la literatura: un solo número que no depende de elegir un umbral.</p></div><div class="caso"><b>Un caso real</b><p>El estudio de referencia de la dinámica de tecleo es de Kevin Killourhy y Roy Maxion, de la Universidad Carnegie Mellon, presentado en 2009. Cincuenta y una personas escribieron la clave <code>.tie5Roanl</code> 400 veces cada una, en 8 sesiones de 50, y los autores compararon 14 detectores con el mismo protocolo: perfil con las primeras 200 repeticiones de cada persona, pruebas con el resto y, como impostores, las primeras 5 repeticiones de cada una de las otras 50. El mejor, una distancia de Manhattan escalada (pariente cercana de la z por característica), tuvo una EER media de 9,6 %; el vecino más cercano con Mahalanobis, 10,0 %; el conteo de z atípicas y la SVM de una clase, 10,2 % y 10,3 %; la Mahalanobis simple, 11,0 %. Los datos están publicados y son el punto de partida de muchos trabajos posteriores.</p></div><div class="prose"><p>La práctica repite ese protocolo con 30 personas simuladas. Cada una escribe «banco ejemplo» 60 veces en 4 sesiones, con su velocidad propia, sus tiempos propios por tecla, un ruido de un intento a otro, un cambio pequeño de velocidad entre sesiones y, en el 3 % de los pasos entre teclas, una duda de 200 a 600 ms. Se valida como enseñó el capítulo 04 para datos agrupados: el perfil sale de las primeras sesiones de cada persona, las pruebas propias son de sesiones posteriores y los impostores son personas cuyo tecleo no entró al perfil.</p></div><figure class="fig fig-comparacion" id="14-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Tasas de falsa aceptación y de falso rechazo contra el umbral de distancia, medidas con el detector z por característica sobre las 30 personas simuladas de la práctica. Al subir el umbral, la falsa aceptación, en naranja, sube desde cero, y el falso rechazo, en verde, baja desde casi cien por ciento. Se cruzan con el umbral 1,24, en una tasa de error igual de alrededor de 11,7 por ciento. Con el umbral 1,0 se rechaza a una de cada tres sesiones legítimas y se acepta a menos de 2 por ciento de impostores; con 1,6 se acepta a 40 por ciento de impostores">
+<defs><marker id="c14d4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20" y="24" class="t t-b">FAR Y FRR CONTRA EL UMBRAL · 30 PERSONAS SIMULADAS · Z POR CARACTERÍSTICA</text>
+<path d="M70 340H600" style="stroke:var(--grid);stroke-width:1"/><text x="64" y="344" class="t t-s t-mono" text-anchor="end">0 %</text>
+<path d="M70 265H600" style="stroke:var(--grid);stroke-width:1"/><text x="64" y="269" class="t t-s t-mono" text-anchor="end">25 %</text>
+<path d="M70 190H600" style="stroke:var(--grid);stroke-width:1"/><text x="64" y="194" class="t t-s t-mono" text-anchor="end">50 %</text>
+<path d="M70 115H600" style="stroke:var(--grid);stroke-width:1"/><text x="64" y="119" class="t t-s t-mono" text-anchor="end">75 %</text>
+<path d="M70 40H600" style="stroke:var(--grid);stroke-width:1"/><text x="64" y="44" class="t t-s t-mono" text-anchor="end">100 %</text>
+<text x="70" y="358" class="t t-s t-mono" text-anchor="middle">0,6</text>
+<text x="176" y="358" class="t t-s t-mono" text-anchor="middle">1,0</text>
+<text x="282" y="358" class="t t-s t-mono" text-anchor="middle">1,4</text>
+<text x="388" y="358" class="t t-s t-mono" text-anchor="middle">1,8</text>
+<text x="494" y="358" class="t t-s t-mono" text-anchor="middle">2,2</text>
+<text x="600" y="358" class="t t-s t-mono" text-anchor="middle">2,6</text>
+<path d="M70 340H608" class="ln" marker-end="url(#c14d4-m)"/>
+<path d="M70.0 340.0 L75.3 340.0 L80.6 340.0 L85.9 340.0 L91.2 340.0 L96.5 340.0 L101.8 340.0 L107.1 340.0 L112.4 340.0 L117.7 339.9 L123.0 339.9 L128.3 339.6 L133.6 339.4 L138.9 339.2 L144.2 338.9 L149.5 338.5 L154.8 337.7 L160.1 336.9 L165.4 336.0 L170.7 335.0 L176.0 334.3 L181.3 333.2 L186.6 331.8 L191.9 329.9 L197.2 328.1 L202.5 326.1 L207.8 323.4 L213.1 321.0 L218.4 318.5 L223.7 316.0 L229.0 312.6 L234.3 309.0 L239.6 305.4 L244.9 302.3 L250.2 298.1 L255.5 294.3 L260.8 290.7 L266.1 286.2 L271.4 281.6 L276.7 276.1 L282.0 272.2 L287.3 266.8 L292.6 261.3 L297.9 256.3 L303.2 250.3 L308.5 245.2 L313.8 240.1 L319.1 234.2 L324.4 229.2 L329.7 223.3 L335.0 218.8 L340.3 214.3 L345.6 209.5 L350.9 204.9 L356.2 199.7 L361.5 195.2 L366.8 189.9 L372.1 186.2 L377.4 182.1 L382.7 178.3 L388.0 174.9 L393.3 170.6 L398.6 165.8 L403.9 162.1 L409.2 159.0 L414.5 155.4 L419.8 151.6 L425.1 149.4 L430.4 146.0 L435.7 143.5 L441.0 140.8 L446.3 138.9 L451.6 136.6 L456.9 133.4 L462.2 130.9 L467.5 127.6 L472.8 125.1 L478.1 123.0 L483.4 120.8 L488.7 118.2 L494.0 116.1 L499.3 114.6 L504.6 112.2 L509.9 109.9 L515.2 108.3 L520.5 106.4 L525.8 105.1 L531.1 103.7 L536.4 101.3 L541.7 100.1 L547.0 98.5 L552.3 97.1 L557.6 95.5 L562.9 93.8 L568.2 93.1 L573.5 91.3 L578.8 89.9 L584.1 88.3 L589.4 86.9 L594.7 85.9 L600.0 85.3" style="fill:none;stroke:var(--warm);stroke-width:3"/>
+<path d="M70.0 51.0 L75.3 56.7 L80.6 61.3 L85.9 68.3 L91.2 75.0 L96.5 84.7 L101.8 94.0 L107.1 106.3 L112.4 116.3 L117.7 128.3 L123.0 139.3 L128.3 150.3 L133.6 163.0 L138.9 175.3 L144.2 187.3 L149.5 201.3 L154.8 207.0 L160.1 216.0 L165.4 224.3 L170.7 233.3 L176.0 241.7 L181.3 249.0 L186.6 255.0 L191.9 259.3 L197.2 264.0 L202.5 269.0 L207.8 278.0 L213.1 282.3 L218.4 286.3 L223.7 290.0 L229.0 294.7 L234.3 301.3 L239.6 305.0 L244.9 308.0 L250.2 310.3 L255.5 312.7 L260.8 315.3 L266.1 317.7 L271.4 320.0 L276.7 321.3 L282.0 322.3 L287.3 323.7 L292.6 325.0 L297.9 326.0 L303.2 326.3 L308.5 327.3 L313.8 328.7 L319.1 329.3 L324.4 331.0 L329.7 331.0 L335.0 332.0 L340.3 332.7 L345.6 333.0 L350.9 333.7 L356.2 334.3 L361.5 335.0 L366.8 335.0 L372.1 335.3 L377.4 335.3 L382.7 335.3 L388.0 335.7 L393.3 335.7 L398.6 335.7 L403.9 336.3 L409.2 336.7 L414.5 336.7 L419.8 337.0 L425.1 337.3 L430.4 337.7 L435.7 337.7 L441.0 337.7 L446.3 337.7 L451.6 338.0 L456.9 338.0 L462.2 338.3 L467.5 338.7 L472.8 338.7 L478.1 338.7 L483.4 338.7 L488.7 338.7 L494.0 338.7 L499.3 338.7 L504.6 338.7 L509.9 338.7 L515.2 338.7 L520.5 338.7 L525.8 338.7 L531.1 339.0 L536.4 339.0 L541.7 339.0 L547.0 339.0 L552.3 339.3 L557.6 339.7 L562.9 339.7 L568.2 340.0 L573.5 340.0 L578.8 340.0 L584.1 340.0 L589.4 340.0 L594.7 340.0 L600.0 340.0" style="fill:none;stroke:var(--good);stroke-width:3"/>
+<path d="M239.6 40V340" class="ln ln-d"/><circle cx="239.6" cy="305.2" r="6" style="fill:var(--card);stroke:var(--ink);stroke-width:2.5"/>
+<text x="226" y="172" class="t t-s t-b" text-anchor="end">EER ≈ 11,7 %</text><text x="226" y="188" class="t t-s t-b" text-anchor="end">umbral 1,24</text>
+<text x="600" y="380" class="t t-s t-b" text-anchor="end">umbral de distancia al perfil →</text>
+<text x="115" y="58" class="t t-s t-b" style="fill:var(--good)">FRR: clienta rechazada</text>
+<text x="441" y="205" class="t t-s t-b k-warm">FAR: el impostor, aceptado</text>
+<rect x="630" y="40" width="256" height="300" rx="10" class="caja"/>
+<text x="646" y="64" class="t t-xs t-b t-m">DOS PUNTOS DE LA CURVA</text>
+<text x="646" y="92" class="t t-b">Umbral 1,0 (estricto)</text>
+<text x="646" y="112" class="t t-s">FRR 32,8 %: una de cada tres</text>
+<text x="646" y="128" class="t t-s">sesiones de la clienta, rechazada</text>
+<text x="646" y="144" class="t t-s">FAR 1,9 %: casi ningún impostor</text>
+<text x="646" y="180" class="t t-b">Umbral 1,6 (permisivo)</text>
+<text x="646" y="200" class="t t-s">FRR 2,7 %: casi nadie se queja</text>
+<text x="646" y="216" class="t t-s">FAR 40,4 %: cuatro de cada diez</text>
+<text x="646" y="232" class="t t-s">impostores pasan</text>
+<line x1="646" y1="252" x2="870" y2="252" class="ln"/>
+<text x="646" y="276" class="t t-s">El umbral no lo elige el modelo:</text>
+<text x="646" y="292" class="t t-s">lo elige el costo de cada error</text>
+<text x="646" y="308" class="t t-s">(capítulo 05). La EER sirve para</text>
+<text x="646" y="324" class="t t-s">comparar detectores, no para operar.</text>
+</svg></div><figcaption><b>FAR y FRR contra el umbral.</b> Las curvas salen de la práctica: z por característica, las 30 personas simuladas juntas, 900 intentos propios y 4.350 ajenos. Al subir el umbral, la FAR (naranja) sube desde cero y la FRR (verde) baja desde casi cien por ciento; se cruzan con el umbral 1,24, donde las dos valen alrededor de 11,7 %. A la derecha, dos puntos de la curva que muestran el costo de cada extremo.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Perfiles de tecleo simulados: cuatro detectores, FAR, FRR y EER por persona</h3></div><p>Vas a simular a 30 personas, armar el perfil de cada una y medir cuatro detectores de una clase con el protocolo de Carnegie Mellon, persona por persona. Entra a <code>datos-churn</code> y activa el entorno, como en los capítulos anteriores; no hace falta instalar nada nuevo. Tarda alrededor de medio minuto.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>cd $HOME\datos-churn</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\activate</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/datos-churn</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Guarda este programa como <code>tecleo.py</code> dentro de <code>datos-churn</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 14: ¿es la misma persona? Perfiles de tecleo simulados y detección de anomalías de una clase.</span>
+<span class="ln"></span>
+<span class="ln">Simula a 30 personas que escriben «banco ejemplo» 60 veces en 4 sesiones. Cada muestra tiene</span>
+<span class="ln">25 tiempos en milisegundos: cuánto se sostiene cada tecla (13) y cuánto pasa entre soltar una</span>
+<span class="ln">y apretar la siguiente (12). Todo es inventado, con semilla fija.</span>
+<span class="ln">"""</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">from sklearn.covariance import LedoitWolf</span>
+<span class="ln">from sklearn.ensemble import IsolationForest</span>
+<span class="ln">from sklearn.preprocessing import StandardScaler</span>
+<span class="ln">from sklearn.svm import OneClassSVM</span>
+<span class="ln"></span>
+<span class="ln">FRASE = "banco ejemplo"</span>
+<span class="ln">T = len(FRASE)                                   # 13 teclas: 13 sostenidos y 12 vuelos</span>
+<span class="ln">PERSONAS, SESIONES, POR_SESION = 30, 4, 15</span>
+<span class="ln">rng = np.random.default_rng(14)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def nueva_persona():</span>
+<span class="ln">    vel = rng.lognormal(0, 0.25)                 # unos escriben rápido y otros despacio</span>
+<span class="ln">    return {"sost": 95 * vel * rng.lognormal(0, 0.15, T),        # ms que sostiene cada tecla</span>
+<span class="ln">            "dd": 190 * vel * rng.lognormal(0, 0.22, T - 1)}     # ms de una pulsación a la siguiente</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def muestras(p, n, ses_vel):</span>
+<span class="ln">    sost = p["sost"] * ses_vel * rng.lognormal(0, 0.13, (n, T))</span>
+<span class="ln">    dd = p["dd"] * ses_vel * rng.lognormal(0, 0.25, (n, T - 1))</span>
+<span class="ln">    dd += (rng.random((n, T - 1)) &lt; 0.03) * rng.uniform(200, 600, (n, T - 1))   # dudas ocasionales</span>
+<span class="ln">    vuelo = dd - sost[:, :-1]                   # de soltar una tecla a apretar la siguiente (puede ser &lt; 0)</span>
+<span class="ln">    return np.hstack([sost, vuelo])</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">gente = [nueva_persona() for _ in range(PERSONAS)]</span>
+<span class="ln">datos = []                                       # datos[persona][sesion] -&gt; matriz (15, 25)</span>
+<span class="ln">for p in gente:</span>
+<span class="ln">    datos.append([muestras(p, POR_SESION, rng.lognormal(0, 0.06)) for _ in range(SESIONES)])</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># Cuatro detectores de una clase: aprenden solo de la persona y devuelven «qué tan raro» (más alto, más raro)</span>
+<span class="ln">def det_z(ent):</span>
+<span class="ln">    mu, sd = ent.mean(0), ent.std(0) + 1e-6</span>
+<span class="ln">    return lambda X: np.abs((X - mu) / sd).mean(1)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def det_mahalanobis(ent):</span>
+<span class="ln">    lw = LedoitWolf().fit(ent)                   # covarianza encogida: con pocas muestras la común no se invierte</span>
+<span class="ln">    return lambda X: np.sqrt(lw.mahalanobis(X))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def det_svm(ent):</span>
+<span class="ln">    esc = StandardScaler().fit(ent)</span>
+<span class="ln">    svm = OneClassSVM(nu=0.1, gamma="scale").fit(esc.transform(ent))</span>
+<span class="ln">    return lambda X: -svm.decision_function(esc.transform(X))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def det_bosque(ent):</span>
+<span class="ln">    bosque = IsolationForest(n_estimators=200, random_state=0).fit(ent)</span>
+<span class="ln">    return lambda X: -bosque.score_samples(X)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">DETECTORES = {"z por característica": det_z, "Mahalanobis": det_mahalanobis,</span>
+<span class="ln">              "SVM de una clase": det_svm, "Isolation Forest": det_bosque}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def far_frr(gen, imp, u):</span>
+<span class="ln">    """FRR: genuinos rechazados (puntaje &gt; u). FAR: impostores aceptados (puntaje &lt;= u)."""</span>
+<span class="ln">    return (imp &lt;= u).mean(), (gen &gt; u).mean()</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def eer(gen, imp):</span>
+<span class="ln">    """Tasa de error igual: el umbral donde FAR y FRR se cruzan."""</span>
+<span class="ln">    mejor = (2, 0, 0)</span>
+<span class="ln">    for u in np.unique(np.concatenate([gen, imp])):</span>
+<span class="ln">        fa, fr = far_frr(gen, imp, u)</span>
+<span class="ln">        if abs(fa - fr) &lt; mejor[0]:</span>
+<span class="ln">            mejor = (abs(fa - fr), (fa + fr) / 2, u)</span>
+<span class="ln">    return mejor[1], mejor[2]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def evaluar(fabrica, i, n_ent=20, pruebas=(2, 3)):</span>
+<span class="ln">    ent = np.vstack(datos[i])[:n_ent]                                  # las primeras sesiones: el perfil</span>
+<span class="ln">    gen = np.vstack([datos[i][s] for s in pruebas])                    # sesiones posteriores: la misma persona</span>
+<span class="ln">    imp = np.vstack([datos[j][0][:5] for j in range(PERSONAS) if j != i])   # 5 intentos de cada una de las otras 29</span>
+<span class="ln">    f = fabrica(ent)</span>
+<span class="ln">    return f(gen), f(imp), f</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># 1. Tasa de error igual por persona, con 20 muestras de perfil</span>
+<span class="ln">print(f"{PERSONAS} personas · perfil con 20 muestras · prueba: 30 propias de las sesiones 3 y 4 "</span>
+<span class="ln">      f"y 145 de las otras personas\n")</span>
+<span class="ln">print(f"{'detector':22} EER media   mínima  máxima")</span>
+<span class="ln">for nombre, fab in DETECTORES.items():</span>
+<span class="ln">    eers = []</span>
+<span class="ln">    for i in range(PERSONAS):</span>
+<span class="ln">        gen, imp, _ = evaluar(fab, i)</span>
+<span class="ln">        eers.append(eer(gen, imp)[0])</span>
+<span class="ln">    print(f"{nombre:22} {np.mean(eers):6.1%}   {np.min(eers):6.1%}  {np.max(eers):6.1%}")</span>
+<span class="ln"></span>
+<span class="ln"># 2. Un mismo umbral para todos (z por característica): el que iguala FAR y FRR con todos juntos</span>
+<span class="ln">todos = [evaluar(det_z, i)[:2] for i in range(PERSONAS)]</span>
+<span class="ln">_, u_comun = eer(np.concatenate([g for g, _ in todos]), np.concatenate([m for _, m in todos]))</span>
+<span class="ln">fars = np.array([far_frr(g, m, u_comun)[0] for g, m in todos])</span>
+<span class="ln">frrs = np.array([far_frr(g, m, u_comun)[1] for g, m in todos])</span>
+<span class="ln">print(f"\nz por característica con un mismo umbral para todos (distancia {u_comun:.2f}):")</span>
+<span class="ln">print(f"  FAR media {fars.mean():.1%} (de {fars.min():.1%} a {fars.max():.1%}) · "</span>
+<span class="ln">      f"FRR media {frrs.mean():.1%} (de {frrs.min():.1%} a {frrs.max():.1%})")</span>
+<span class="ln">print(f"  personas con FAR o FRR mayor que 20 %: {((fars &gt; 0.2) | (frrs &gt; 0.2)).sum()} de {PERSONAS}")</span>
+<span class="ln"></span>
+<span class="ln"># 3. Pocas muestras de perfil: cuánto empeora con 5, 10, 20 y 30</span>
+<span class="ln">print("\nEER media según cuántas muestras tiene el perfil:")</span>
+<span class="ln">print(f"{'muestras':&gt;9}  {'z':&gt;6}  {'Mahalanobis':&gt;11}")</span>
+<span class="ln">for n in (5, 10, 20, 30):</span>
+<span class="ln">    ez = np.mean([eer(*evaluar(det_z, i, n)[:2])[0] for i in range(PERSONAS)])</span>
+<span class="ln">    em = np.mean([eer(*evaluar(det_mahalanobis, i, n)[:2])[0] for i in range(PERSONAS)])</span>
+<span class="ln">    print(f"{n:&gt;9}  {ez:6.1%}  {em:11.1%}")</span>
+<span class="ln"></span>
+<span class="ln"># 4. El perfil envejece: perfil de la sesión 1, probado en las sesiones 2, 3 y 4</span>
+<span class="ln">print("\nPerfil armado solo con la sesión 1 (15 muestras), probado sesión por sesión (z):")</span>
+<span class="ln">for s in (1, 2, 3):</span>
+<span class="ln">    e = np.mean([eer(*evaluar(det_z, i, 15, (s,))[:2])[0] for i in range(PERSONAS)])</span>
+<span class="ln">    print(f"  sesión {s + 1}: EER media {e:.1%}")</span>
+<span class="ln"></span>
+<span class="ln"># 5. Dos robots contra el perfil de la persona 1 (la que hace de Patricia)</span>
+<span class="ln">i = 0</span>
+<span class="ln">gen, imp, f = evaluar(det_z, i)</span>
+<span class="ln">_, u = eer(gen, imp)</span>
+<span class="ln">ent = np.vstack(datos[i])[:20]</span>
+<span class="ln">mu = ent.mean(0)</span>
+<span class="ln">constante = np.hstack([np.full(T, 50.0), np.full(T - 1, 30.0)])[None, :]</span>
+<span class="ln">imitador = mu + rng.uniform(-5, 5, (20, 2 * T - 1))</span>
+<span class="ln">loo = [det_z(np.delete(ent, k, 0))(ent[k:k + 1])[0] for k in range(len(ent))]   # la persona contra sí misma</span>
+<span class="ln">print(f"\nRobots contra el perfil de la persona 1 (umbral de su EER: distancia {u:.2f}):")</span>
+<span class="ln">print(f"  robot constante (50 ms y 30 ms): distancia {f(constante)[0]:.2f} -&gt; "</span>
+<span class="ln">      f"{'aceptado' if f(constante)[0] &lt;= u else 'rechazado'}")</span>
+<span class="ln">print(f"  robot que copia su promedio ±5 ms: distancia media {f(imitador).mean():.2f}, "</span>
+<span class="ln">      f"aceptados {np.mean(f(imitador) &lt;= u):.0%}")</span>
+<span class="ln">print(f"  la persona contra su propio perfil: distancia mínima {min(loo):.2f}, media {np.mean(loo):.2f}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 137 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python tecleo.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 tecleo.py</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps" start="3" style="counter-reset:st 2"><li><span>Abre <code>tecleo.py</code>, cambia <code>&lt; 0.03</code> por <code>&lt; 0</code> en la línea de las dudas ocasionales (nadie duda nunca) y vuelve a correrlo. Compara la primera tabla con la de antes.</span></li></ol><p><b>Qué observar:</b> la z por característica tiene la mejor EER media, 10,0 %, muy cerca del 9,6 % del estudio de Carnegie Mellon; Isolation Forest le sigue con 10,9 %, la SVM de una clase da 15,7 % y Mahalanobis, 27,5 %. La media esconde mucho: según la persona, la EER de la z va de 0,3 % a 36,6 %. Con un mismo umbral para todos (1,24), la FAR y la FRR medias valen 11,7 %, pero 8 de las 30 personas tienen alguna de las dos por encima de 20 %, y a una se la rechaza el 76,7 % de las veces. Sin las dudas ocasionales, la z baja a 5,5 % y Mahalanobis, a 12,2 %. Con otra versión de scikit-learn, las cifras pueden variar en el tercer decimal.</p></div><div class="prose"><p>La práctica deja tres lecciones. La primera es que el detector más simple gana, igual que en el estudio real. La z por característica promedia 25 desviaciones, y una duda de medio segundo en un solo paso entre teclas apenas la mueve. Mahalanobis, en cambio, suma cuadrados, y una sola medida rara la dispara; además, con 20 intentos tiene que estimar 325 covarianzas, y ni el encogimiento de Ledoit y Wolf, que estabiliza la matriz cuando hay pocas filas, alcanza. Cuando la práctica quita las dudas, Mahalanobis mejora a menos de la mitad: el problema no era la idea, sino los datos reales, que siempre traen tropiezos.</p><p>La segunda: la EER media es un promedio de personas muy distintas. Hay quienes escriben con un ritmo tan propio que nadie se les parece, y quienes escriben de forma tan común o tan variable que el detector los confunde. Por eso cada persona necesita su propio umbral o, al menos, un umbral calibrado sobre su propia variación, y por eso en producción se miden la FAR y la FRR por persona, no solo en total.</p><p>La tercera la mostró el robot: el que copia el promedio queda a 0,11 de distancia, cuando la propia persona nunca baja de 0,65. Una distancia demasiado baja es una alarma, no un premio.</p></div></section>
+<section><h2>Pocos ejemplos por persona: perfiles que se arman con las primeras sesiones y se actualizan</h2><div class="analogia"><b>Imagínalo así</b><p>Un sastre que acaba de conocerte toma pocas medidas y deja margen en las costuras. Con cada prueba ajusta. Y si en un año cambias de talla, no te hace el traje con las medidas viejas.</p></div><div class="prose"><p>Un cliente nuevo de Banco Ejemplo no trae cien sesiones. El <b>enrolamiento</b> (<i>enrollment</i>) es la etapa en que el sistema arma el primer perfil con las primeras sesiones, y mientras tanto el comportamiento pesa poco en la decisión: el banco se apoya en el dispositivo y en los otros factores. La práctica mide cuánto cuesta empezar con poco: con 5 intentos, la EER media de la z es 13,5 %; con 10, 11,4 %; con 20, 10,0 %; con 30, 8,6 %. Mahalanobis no mejora en ese rango: con 25 medidas, 30 intentos siguen siendo pocos para su matriz.</p><p>El perfil también envejece. La forma de escribir cambia con la práctica, con un teléfono nuevo o con una lesión en la mano. En la práctica, un perfil armado solo con la primera sesión da 9,3 % de EER en la segunda, 10,5 % en la tercera y 10,7 % en la cuarta. Por eso los perfiles se <b>actualizan</b> (<i>template update</i>) de dos formas comunes:</p><ul><li><b>Ventana móvil:</b> el perfil son las últimas N sesiones aceptadas, por ejemplo las últimas 30; lo viejo sale solo.</li><li><b>Promedio que olvida:</b> cada sesión aceptada mueve un poco el promedio y la variación, con más peso para lo reciente.</li></ul><p>Las dos tienen el mismo riesgo: si se actualiza con una sesión que en realidad era del intruso, el perfil empieza a parecerse a él. Se llama <b>envenenamiento del perfil</b> (<i>template poisoning</i>), y se evita actualizando solo con sesiones aceptadas con mucha confianza: las que pasaron con distancia baja, desde un dispositivo de confianza y sin un segundo factor pedido. El laboratorio 1 tiene esa casilla: actívala y mira cómo tu perfil se ajusta con tus intentos aceptados y no con los de la otra persona.</p><p>Un último cuidado: el capítulo 04 advirtió que mezclar en entrenamiento y prueba datos del mismo grupo infla los resultados. Aquí el grupo es la persona y también el tiempo. Un sistema que se evalúa con intentos de la misma sesión que armó el perfil promete tasas que en la vida real no cumple.</p></div></section>
+<section><h2>La puntuación de riesgo de la sesión: combinar comportamiento, dispositivo y contexto en un número que decide</h2><div class="analogia"><b>Imagínalo así</b><p>En un aeropuerto, el agente no decide con una sola señal. Pasaporte válido, rostro que coincide, equipaje normal: pasa. Pasaporte válido, pero un vuelo comprado en efectivo una hora antes y nervios: una revisión más. Ninguna señal sola decide; la suma, sí.</p></div><div class="prose"><p>Ninguna de las dos fuentes del capítulo decide sola. El tecleo falla con un teclado nuevo o con prisa; la huella falla con cada actualización. Lo que llega al motor antifraude es una <b>puntuación de riesgo de la sesión</b> (<i>session risk score</i>) que combina tres familias:</p><ol class="steps"><li><span><b>Comportamiento:</b> la distancia al perfil de tecleo y de toque, y las alarmas de automatización (demasiado perfecto, datos pegados, ratón en línea recta).</span></li><li><span><b>Dispositivo y sesión:</b> cuánto sorprende cada rasgo en la historia de la clienta, más las reglas que alertan siempre, como el emulador.</span></li><li><span><b>Contexto de la operación:</b> no es lo mismo consultar el saldo que transferir todo a una cuenta que se registró hace cinco minutos.</span></li></ol><p>Una forma transparente de medir la sorpresa de la huella es en <b>bits</b>: si Patricia entró 2 veces desde una laptop en 120 sesiones, ver una laptop cuesta unos log₂(120 ÷ 2) ≈ 6 bits; su teléfono de siempre, casi 0. Cada rasgo se pondera por lo que distingue y lo que dura: la versión de la app pesa poco, porque cambiar de versión es normal.</p></div><figure class="fig fig-flujo" id="14-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:780px" role="img" aria-label="Flujo de la puntuación de riesgo de una sesión en la app de Banco Ejemplo. La app de Patricia junta la huella del dispositivo y los tiempos del tecleo y del toque, sin el texto, y los envía cifrados al colector de señales. El colector pide los perfiles de Patricia al servicio de perfiles y recibe su comportamiento y sus dispositivos habituales. El servicio de modelos calcula la distancia del comportamiento y la sorpresa de la huella. El motor de riesgo suma esas partes con el contexto de la operación y las reglas fijas y da una puntuación de 0 a 100. La decisión vuelve a la app: permitir, pedir un segundo factor o bloquear y revisar. Si la sesión se aceptó con confianza alta, sus señales actualizan el perfil">
+<defs><marker id="c14d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<rect x="10" y="16" width="140" height="44" rx="8" class="d-casa"/><text x="80" y="36" class="t t-b" text-anchor="middle">app de Patricia</text><text x="80" y="52" class="t t-xs t-m" text-anchor="middle">CON SU SDK</text>
+<path d="M80 60V450" class="vida"/>
+<rect x="170" y="16" width="140" height="44" rx="8" class="d-sis"/><text x="240" y="43" class="t t-b" text-anchor="middle">colector</text>
+<path d="M240 60V450" class="vida"/>
+<rect x="330" y="16" width="140" height="44" rx="8" class="d-sis"/><text x="400" y="43" class="t t-b" text-anchor="middle">perfiles</text>
+<path d="M400 60V450" class="vida"/>
+<rect x="490" y="16" width="140" height="44" rx="8" class="c-apl"/><text x="560" y="43" class="t t-b" text-anchor="middle">modelos</text>
+<path d="M560 60V450" class="vida"/>
+<rect x="650" y="16" width="120" height="44" rx="8" class="c-red"/><text x="710" y="43" class="t t-b" text-anchor="middle">motor de riesgo</text>
+<path d="M710 60V450" class="vida"/>
+<text x="90" y="88" class="t t-s">① junta huella y tiempos</text>
+<text x="90" y="104" class="t t-s t-m">de tecleo y toque, sin texto</text>
+<path d="M80 124H234" class="ln" style="stroke-width:1.6" marker-end="url(#c14d5-m)"/>
+<text x="157" y="118" class="t t-s" text-anchor="middle">② cifrado</text>
+<path d="M240 164H394" class="ln" style="stroke-width:1.6" marker-end="url(#c14d5-m)"/>
+<text x="317" y="158" class="t t-s" text-anchor="middle">③ ¿y sus perfiles?</text>
+<path d="M400 200H246" class="ln" style="stroke-width:1.6" marker-end="url(#c14d5-m)"/>
+<text x="323" y="194" class="t t-s" text-anchor="middle">④ tecleo y equipos</text>
+<path d="M240 240H554" class="ln" style="stroke-width:1.6" marker-end="url(#c14d5-m)"/>
+<text x="397" y="234" class="t t-s" text-anchor="middle">⑤ sesión + perfiles</text>
+<text x="570" y="262" class="t t-s">⑥ distancia del tecleo,</text>
+<text x="570" y="277" class="t t-s">sorpresa de la huella</text>
+<path d="M560 316H704" class="ln" style="stroke-width:1.6" marker-end="url(#c14d5-m)"/>
+<text x="632" y="310" class="t t-s" text-anchor="middle">⑦ las partes</text>
+<text x="572" y="340" class="t t-s" text-anchor="start">⑧ + contexto y reglas</text>
+<text x="572" y="356" class="t t-s" text-anchor="start">= riesgo de 0 a 100</text>
+<path d="M710 380H86" class="ln" style="stroke-width:1.6" marker-end="url(#c14d5-m)"/>
+<text x="398" y="374" class="t t-s t-b" text-anchor="middle">⑨ permitir · segundo factor · bloquear y revisar</text>
+<path d="M240 424H394" class="ln ln-d" style="stroke-width:1.6" marker-end="url(#c14d5-m)"/>
+<text x="317" y="418" class="t t-s" text-anchor="middle">⑩ si se aceptó con confianza</text>
+<text x="317" y="442" class="t t-s t-m" text-anchor="middle">actualiza el perfil</text>
+<rect x="786" y="70" width="104" height="140" rx="6" class="caja"/><text x="796" y="92" class="t t-xs t-b t-m">CAPTURAR</text><text x="796" y="112" class="t t-s">①②</text><text x="796" y="132" class="t t-s t-m">en el teléfono</text>
+<rect x="786" y="220" width="104" height="140" rx="6" class="caja"/><text x="796" y="242" class="t t-xs t-b t-m">PUNTUAR</text><text x="796" y="262" class="t t-s">③ a ⑧</text><text x="796" y="282" class="t t-s t-m">en tiempo real</text>
+<rect x="786" y="370" width="104" height="80" rx="6" class="caja"/><text x="796" y="392" class="t t-xs t-b t-m">DECIDIR</text><text x="796" y="412" class="t t-s">⑨ y ⑩</text>
+<text x="16" y="486" class="t t-s t-m">Los nombres de los servicios son genéricos: en el mercado vienen juntos en un producto o separados en varios.</text>
+</svg></div><figcaption><b>La puntuación de riesgo de una sesión, paso a paso.</b> Participantes arriba: la app de Patricia con su kit de desarrollo (SDK), el colector de señales, el servicio de perfiles, el servicio de modelos y el motor de riesgo; el tiempo corre hacia abajo. ① La app junta la huella y los tiempos, sin el texto; ② los envía cifrados; ③ y ④ el colector trae los perfiles de Patricia; ⑤ y ⑥ los modelos calculan la distancia del tecleo y la sorpresa de la huella; ⑦ y ⑧ el motor suma contexto y reglas; ⑨ la decisión vuelve a la app; ⑩ si se aceptó con confianza, se actualiza el perfil.</figcaption></figure><div class="lab" id="14-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Huella del dispositivo: cambia el navegador, la red, el idioma y la zona horaria de una sesión y mira cuánto se aleja del perfil y cuánto sube el riesgo</h3></div><p class="hint">La historia simulada de Patricia tiene 120 sesiones en 90 días. Elige una sesión de ejemplo o arma la tuya: dispositivo, versión, red, idioma, zona horaria, hora y operación, más la distancia del tecleo del laboratorio 1. Las barras muestran cuántos puntos aporta cada parte y la escala de abajo, la decisión: permitir, pedir un segundo factor o bloquear y revisar.</p><style>
+[id="14-lab-2"] .c14l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="14-lab-2"] canvas{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+[id="14-lab-2"] .c14l2-dec{font:700 1.05rem var(--f-display);padding:8px 12px;border-radius:8px;border:2px solid var(--line)}
+[id="14-lab-2"] .c14l2-dec.ok{background:var(--good-soft);border-color:var(--good);color:var(--ink)}
+[id="14-lab-2"] .c14l2-dec.med{background:var(--d-oper-s);border-color:var(--d-oper);color:var(--ink)}
+[id="14-lab-2"] .c14l2-dec.mal{background:var(--warm-soft);border-color:var(--warm);color:var(--ink)}
+</style>
+<div class="btns" role="group" aria-label="Sesiones de ejemplo"><span class="c14l2-rot" style="align-self:center">Sesiones de ejemplo</span>
+  <button type="button" data-pre="casa">Patricia, en su teléfono</button>
+  <button type="button" data-pre="act">Patricia, después de actualizar la app</button>
+  <button type="button" data-pre="lap">Patricia, el lunes en la laptop del trabajo</button>
+  <button type="button" data-pre="emu">Un intruso con emulador y VPN</button>
+</div>
+<div class="opciones">
+  <label>Dispositivo<select id="c14l2-dis"><option value="tel">su teléfono de siempre</option><option value="nuevo">un teléfono nuevo</option><option value="lap">una laptop con navegador</option><option value="emu">un emulador de Android</option></select></label>
+  <label>Versión de la app o del navegador<select id="c14l2-ver"><option value="misma">la misma de siempre</option><option value="act">recién actualizada</option><option value="otra">otro sistema operativo</option></select></label>
+  <label>Red<select id="c14l2-red"><option value="casa">Wi-Fi de su casa</option><option value="datos">datos móviles de su operador</option><option value="ofi">Wi-Fi de una oficina de la ciudad</option><option value="vpn">VPN o centro de datos</option><option value="pais">dirección IP de otro país</option></select></label>
+  <label>Idioma del sistema<select id="c14l2-idi"><option value="es">español</option><option value="en">inglés</option></select></label>
+  <label>Zona horaria<select id="c14l2-zon"><option value="misma">la de siempre</option><option value="otra">otra, a seis horas</option></select></label>
+  <label>Hora<select id="c14l2-hor"><option value="noche">de noche, como casi siempre</option><option value="dia">a mediodía</option><option value="madr">de madrugada</option></select></label>
+  <label>Operación<select id="c14l2-ope"><option value="saldo">consultar saldo</option><option value="nueva">transferir a una cuenta nueva</option></select></label>
+</div>
+<div class="ctls">
+  <label class="ctl">Distancia del tecleo al perfil (laboratorio 1) <output id="c14l2-tec-o"></output>
+    <input id="c14l2-tec" type="range" min="0.4" max="3" step="0.05" value="0.85"></label>
+</div>
+<canvas id="c14l2-cv" role="img" aria-label="Puntos de riesgo que aporta cada parte de la sesión, en barras horizontales, y abajo la puntuación total sobre una escala de 0 a 100 con las zonas permitir, segundo factor y bloquear"></canvas>
+<div class="legend"><span><i style="background:var(--d-sis)"></i>huella del dispositivo y la sesión</span><span><i style="background:var(--c-red)"></i>reglas fijas</span><span><i style="background:var(--c-apl)"></i>comportamiento</span><span><i style="background:var(--c-tra)"></i>contexto de la operación</span></div>
+<div class="c14l2-dec" id="c14l2-dec" aria-live="polite"></div>
+<div class="readout texto" id="c14l2-out" aria-live="polite"></div></div><div class="prose"><p>Las cuatro sesiones de ejemplo del laboratorio cuentan el caso entero. Patricia en su teléfono, en su casa y de noche suma menos de 4 puntos: pasa sin que nadie le pregunte nada. Después de actualizar la app, la versión nueva suma 6 puntos y la sesión llega a 13: la huella cambió, pero de una forma que se explica. El intruso con un emulador, una VPN, de madrugada y con un tecleo que no se parece al de ella llega al tope de 100. El caso interesante es el del medio.</p></div><div class="ml"><b>En la práctica</b><p><b>El lunes de Patricia.</b> El lunes después del robo, Patricia entra a la banca por internet desde la laptop de su trabajo para revisar sus movimientos. Para el banco, casi todo es nuevo: un equipo que usó 2 veces en 90 días, el Wi-Fi de una oficina y el mediodía. La huella suma unos 43 puntos. Su tecleo, en cambio, está a 0,95 de su perfil: es ella. La puntuación queda en 44, en la zona del segundo factor: el banco no la bloquea, le pide aprobar el ingreso en la app de su teléfono, y ella entra en diez segundos. Ese es el objetivo de combinar señales: que un cambio honesto cueste un paso más y no una llamada al centro de contacto. Si el comportamiento también hubiera estado lejos, el mismo equipo nuevo habría terminado en un bloqueo.</p></div><div class="prose"><p>En producción, la suma de puntos del laboratorio suele reemplazarse por un modelo: la distancia del tecleo, los bits de sorpresa de cada rasgo, las reglas y el contexto entran como variables a un ensamble de árboles como los del <a href="07-arboles-y-ensambles.html">capítulo 07</a>, entrenado con los casos de fraude confirmados, y su probabilidad se calibra como en el capítulo 05 para que los umbrales signifiquen lo que dicen. Los umbrales se eligen con el costo de cada error: un falso rechazo cuesta una clienta molesta y quizás una llamada; una falsa aceptación, una cuenta vaciada. Productos del mercado como BioCatch o LexisNexis ThreatMetrix, la biblioteca abierta FingerprintJS o los puntajes de robot de reCAPTCHA de Google y Turnstile de Cloudflare (ejemplos públicos a diciembre de 2026) empaquetan partes de este flujo. Cómo el banco convierte esa puntuación en reglas, casos y analistas es el tema de <a href="https://aaramirez.github.io/antifraude/temario.html" target="_blank" rel="noopener">Motores antifraude</a>, en su capítulo de toma de cuenta; vigilar que los modelos no se degraden en producción, de <a href="https://aaramirez.github.io/mlops/temario.html" target="_blank" rel="noopener">IA en producción (MLOps)</a>.</p></div></section>
+<section><h2>Privacidad y consentimiento: qué se mide, qué se guarda y por cuánto tiempo</h2><div class="analogia"><b>Imagínalo así</b><p>El portero que reconoce tu auto es útil. El mismo portero anotando en un cuaderno a qué hora sale cada vecino, con quién y en qué auto, y vendiendo el cuaderno, ya no lo es. La diferencia no está en lo que ve, sino en lo que guarda y para qué.</p></div><div class="prose"><p>Medir cómo escribe una persona es medir algo de su cuerpo. Varias leyes de protección de datos lo tratan así: el Reglamento General de Protección de Datos europeo (RGPD) define los datos biométricos incluyendo las características de comportamiento que permiten identificar a una persona, y pone su tratamiento para identificarla entre las categorías especiales, con más exigencias. Las leyes de la región varían, y el tema completo, con los principios, los derechos y las leyes, está en <a href="https://aaramirez.github.io/proteccion-de-datos/temario.html" target="_blank" rel="noopener">Protección de datos</a>. Desde el modelo, cuatro decisiones de diseño cuentan:</p><ul><li><b>Qué se mide.</b> Tiempos, no texto. El laboratorio 1 guarda cuándo apretaste cada tecla, no qué escribiste en el campo, aunque en una frase fija las dos cosas se crucen. En un campo de clave, ni siquiera los tiempos deberían permitir reconstruirla.</li><li><b>Qué se guarda.</b> El perfil (promedios y variaciones), no cada sesión cruda. Lo que no se guarda no se puede filtrar.</li><li><b>Por cuánto tiempo.</b> Lo que necesita la ventana móvil y la investigación de un caso, con un plazo escrito y un borrado que se cumple.</li><li><b>Para qué.</b> Para proteger la cuenta de la clienta, dicho en el aviso de privacidad y sin reusarlo para publicidad ni para decidir un crédito.</li></ul><p>El laboratorio de este capítulo lo dice antes de capturar: nada sale de la página y todo se borra al recargarla. Un banco tiene que poder decir algo igual de claro, y cumplirlo.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p>La clave correcta ya no prueba quién la escribe; el ritmo y el equipo, en buena medida, sí. La biometría conductual convierte cada intento en un vector de tiempos (sostener, vuelo, toque, trayectoria) y la huella del dispositivo, en un conjunto de rasgos que distinguen más o menos y duran más o menos. Las dos se comparan con la historia de la misma persona, con detectores de una clase: la z por característica, simple y resistente a los tropiezos, ganó en la práctica con 10,0 % de EER, como en el estudio de Carnegie Mellon. El umbral se elige mirando la FAR y la FRR de cada persona, no solo la media, y con un piso para lo demasiado perfecto. Los perfiles nacen con pocas sesiones, envejecen y se actualizan solo con lo aceptado con confianza. Y la decisión final sale de sumar comportamiento, dispositivo y contexto, para que un cambio honesto cueste un segundo factor y un intruso, un bloqueo.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué es el tiempo de vuelo y por qué puede ser negativo?</summary><p>Es lo que pasa entre soltar una tecla y apretar la siguiente. Es negativo cuando la siguiente se aprieta antes de soltar la anterior, algo común en quien escribe rápido.</p></details><details><summary>¿Por qué se usa detección de anomalías de una clase y no un clasificador entrenado con impostores?</summary><p>Porque de cada persona solo hay ejemplos suyos: no hay sesiones de «Patricia falsa» para entrenar, y los impostores del futuro no se parecen a los del pasado. El detector aprende solo cómo es lo normal para ella.</p></details><details><summary>Si subes el umbral de distancia, ¿qué pasa con la FAR y con la FRR?</summary><p>La FAR sube, porque más intentos ajenos quedan por debajo del umbral, y la FRR baja, porque se rechazan menos intentos de la persona.</p></details><details><summary>¿Por qué Mahalanobis perdió contra la z por característica en la práctica, y qué cambió al quitar las dudas?</summary><p>Porque suma cuadrados, y una sola medida rara la dispara, y porque con 20 intentos estima mal 325 covarianzas. Sin las dudas ocasionales bajó de 27,5 % a 12,2 % de EER.</p></details><details><summary>Un robot copia el promedio de tecleo de Patricia y queda a 0,11 de su perfil. ¿Cómo se lo detecta?</summary><p>Con un piso: Patricia contra su propio perfil nunca baja de 0,65. Una distancia demasiado baja, o dos intentos idénticos al milisegundo, delatan una copia.</p></details><details><summary>¿Por qué el perfil solo se actualiza con sesiones aceptadas con mucha confianza?</summary><p>Para evitar el envenenamiento: si una sesión del intruso entrara al perfil, el perfil empezaría a parecerse a él y lo dejaría pasar.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué era el «puño» (<i>fist</i>) de un telegrafista y cómo se usó para reconocer operadores enemigos en la Segunda Guerra Mundial?<small>Pista: busca «telegraph fist identification World War II».</small></li><li>¿Qué son las User-Agent Client Hints y por qué los navegadores recortaron la información del agente de usuario?<small>Pista: busca «User-Agent reduction Chrome».</small></li><li>¿Qué dice la segunda directiva europea de servicios de pago (PSD2) sobre los elementos de «inherencia» de la autenticación reforzada, y si la biometría conductual puede contar como uno?<small>Pista: busca «EBA opinion strong customer authentication 2019 behavioural biometrics».</small></li><li>¿Qué es un ataque de presentación (<i>presentation attack</i>) y qué propone la norma ISO/IEC 30107 para detectarlo?</li><li>¿Qué es el aprendizaje federado y cómo permitiría entrenar modelos de comportamiento sin sacar los datos del teléfono?<small>Pista: busca «federated learning keyboard Gboard».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.cs.cmu.edu/~keystroke/" target="_blank" rel="noopener">Keystroke Dynamics: Benchmark Data Set <small>los datos y resultados de Killourhy y Maxion, con las EER de cada detector, en inglés</small></a><a class="vid" href="https://coveryourtracks.eff.org/static/browser-uniqueness.pdf" target="_blank" rel="noopener">How Unique Is Your Web Browser? <small>el estudio de Peter Eckersley sobre la huella del navegador, en inglés</small></a><a class="vid" href="https://scikit-learn.org/stable/modules/outlier_detection.html" target="_blank" rel="noopener">scikit-learn: Novelty and Outlier Detection <small><code>OneClassSVM</code>, <code>IsolationForest</code> y la covarianza robusta, en inglés</small></a><a class="vid" href="https://developer.android.com/google/play/integrity" target="_blank" rel="noopener">Play Integrity API <small>cómo una app de Android comprueba que corre sin modificar en un equipo real, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="14-lab-1"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d=2)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+  const pc=x=>nf(100*x,0)+' %';
+  function rnd(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  const FRASE='banco ejemplo',T=FRASE.length,F=2*T-1,ENROL=6,PISO=0.35;
+  /* ---- el mismo modelo de persona que la práctica: velocidad propia, tiempos por tecla y ruido ---- */
+  const r=rnd(1414);
+  const gauss=()=>{let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+  const ln=s=>Math.exp(s*gauss());
+  function persona(semilla){const rr=rnd(semilla),g=()=>{let u=0;while(!u)u=rr();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rr());};
+    const vel=Math.exp(.25*g());return {sost:[...Array(T)].map(()=>95*vel*Math.exp(.15*g())),dd:[...Array(T-1)].map(()=>190*vel*Math.exp(.22*g()))};}
+  function muestra(p){const s=p.sost.map(x=>x*ln(.13));const dd=p.dd.map(x=>x*ln(.25)+(r()<.03?200+400*r():0));
+    return s.concat(dd.map((d,i)=>d-s[i]));}
+  const PATRICIA=persona(4417);
+  let otraN=0;
+  /* ---- estado ---- */
+  let perfil=[],intentos=[],ult=null,perfilDe=null;  /* intentos: {x, tipo, dist} */
+  const media=M=>M[0].map((_,j)=>M.reduce((a,x)=>a+x[j],0)/M.length);
+  const desv=(M,mu)=>M[0].map((_,j)=>Math.max(10,Math.sqrt(M.reduce((a,x)=>a+(x[j]-mu[j])**2,0)/M.length)));
+  function stats(){if(perfil.length<2)return null;const mu=media(perfil);return {mu,sd:desv(perfil,mu)};}
+  const dist=(x,s)=>x.reduce((a,v,j)=>a+Math.abs(v-s.mu[j])/s.sd[j],0)/F;
+  const sU=q('#c14l1-u'),chk=q('#c14l1-act');
+  const COL={tu:'--good',otra:'--warm',rob:'--c-red',imi:'--c-apl'};
+  const NOM={tu:'tu intento',otra:'otra persona',rob:'robot constante',imi:'robot que copia el promedio'};
+  function agregar(x,tipo,quien){
+    if(tipo==='tu'){if(!perfil.length)perfilDe=quien;else if(perfilDe!==quien&&perfil.length>=ENROL)tipo='otra';}
+    if(tipo==='tu'&&perfil.length<ENROL){perfil.push(x);ult={x,tipo,dist:null};leer();return;}
+    const s=stats();if(!s){estado('Primero arma el perfil: faltan '+(ENROL-perfil.length)+' muestras.');return;}
+    const d=dist(x,s);ult={x,tipo,dist:d};intentos.push(ult);
+    if(tipo==='tu'&&chk.checked&&d<=+sU.value&&d>=PISO){perfil.push(x);if(perfil.length>30)perfil.shift();}
+    leer();
+  }
+  /* ---- captura real del teclado: keydown y keyup con performance.now() ---- */
+  const inp=q('#c14l1-in');let ev=[],malo=false,virtual=false;
+  function estado(t){q('#c14l1-estado').textContent=t;}
+  function limpiar(){ev=[];malo=false;inp.value='';}
+  inp.addEventListener('keydown',e=>{
+    const t=performance.now();
+    if(e.key==='Unidentified'||e.keyCode===229){virtual=true;return;}
+    if(e.key==='Enter'){e.preventDefault();setTimeout(cerrar,150);return;}
+    if(e.repeat)return;
+    if(e.key.length!==1){if(e.key!=='Shift')malo=true;return;}
+    ev.push({k:e.key.toLowerCase(),c:e.code,d:t,u:null});
+  });
+  inp.addEventListener('keyup',e=>{const t=performance.now();const p=ev.find(o=>o.c===e.code&&o.u===null);if(p)p.u=t;});
+  function cerrar(){
+    if(virtual&&!ev.length){estado('Tu teclado no informa qué tecla apretas (pasa con los teclados virtuales del celular). Usa los botones de Patricia simulada.');limpiar();return;}
+    const txt=ev.map(o=>o.k).join('');
+    if(malo||txt!==FRASE){estado(malo?'Usaste borrar u otra tecla especial: escribe la frase de corrido, sin corregir.':'No coincide con «banco ejemplo». Vuelve a escribirla.');limpiar();return;}
+    if(ev.some(o=>o.u===null)){estado('Faltó soltar alguna tecla antes del Enter. Prueba otra vez.');limpiar();return;}
+    const x=ev.map(o=>o.u-o.d).concat(ev.slice(1).map((o,i)=>o.d-ev[i].u));
+    if(x.some((v,j)=>j<T?v>1500:v>3000)){estado('Hubo una pausa muy larga: escribe de corrido, a tu ritmo normal.');limpiar();return;}
+    estado(perfil.length<ENROL?'Muestra '+(perfil.length+1)+' de '+ENROL+' guardada para el perfil.':'Intento medido contra tu perfil.');
+    limpiar();agregar(x,'tu','teclado');
+  }
+  /* ---- gráfica 1: el perfil y el último intento ---- */
+  const g1=canvasWidget(q('#c14l1-cv1'),w=>w<520?.78:.42,(ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);
+    const p={l:44,r:8,t:16,b:40},pw=w-p.l-p.r,ph=h-p.t-p.b;
+    const s=stats();const vals=[];if(s)s.mu.forEach((m,j)=>vals.push(m+s.sd[j]));if(ult)ult.x.forEach(v=>vals.push(v));
+    const top=Math.max(300,...vals.map(v=>Math.min(v,900))),bot=Math.min(-60,...(ult?ult.x:[0]),...(s?s.mu.map((m,j)=>m-s.sd[j]):[0]));
+    const X=j=>p.l+(j+.5+(j>=T?.8:0))*pw/(F+.8),Y=v=>p.t+(top-Math.min(Math.max(v,bot),top))/(top-bot)*ph;
+    ctx.font='11px '+tok('--f-mono');ctx.fillStyle=tok('--muted');ctx.strokeStyle=tok('--grid');ctx.lineWidth=1;ctx.textAlign='right';ctx.textBaseline='middle';
+    const paso=top-bot>700?200:100;for(let v=Math.ceil(bot/paso)*paso;v<=top;v+=paso){ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(p.l+pw,Y(v));ctx.stroke();ctx.fillText(v,p.l-4,Y(v));}
+    ctx.strokeStyle=tok('--muted');ctx.beginPath();ctx.moveTo(p.l,Y(0));ctx.lineTo(p.l+pw,Y(0));ctx.stroke();
+    ctx.textAlign='center';ctx.textBaseline='top';
+    for(let j=0;j<F;j++){ctx.fillText(j<T?(FRASE[j]===' '?'␣':FRASE[j]):'·',X(j),p.t+ph+3);}
+    const cor=w<620;ctx.fillText(cor?'sostener (ms)':'sostener cada tecla (ms)',p.l+(T/2)*pw/(F+.8),p.t+ph+20);ctx.fillText(cor?'vuelo (ms)':'de soltar a apretar la siguiente (ms)',X(T+5.5),p.t+ph+20);
+    const bw=Math.max(4,pw/(F+.8)*.62);
+    if(s){s.mu.forEach((m,j)=>{ctx.fillStyle=tok('--d-casa-s');ctx.fillRect(X(j)-bw/2,Y(m+s.sd[j]),bw,Math.max(1,Y(m-s.sd[j])-Y(m+s.sd[j])));
+      ctx.strokeStyle=tok('--d-casa');ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(X(j)-bw/2,Y(m));ctx.lineTo(X(j)+bw/2,Y(m));ctx.stroke();});}
+    else{ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 13px '+tok('--f-body');ctx.fillText('Escribe la frase al menos dos veces para ver tu perfil',p.l+pw/2,p.t+ph/2);}
+    if(ult){ctx.fillStyle=tok(COL[ult.tipo]);ult.x.forEach((v,j)=>{ctx.beginPath();ctx.arc(X(j),Y(v),4,0,2*Math.PI);ctx.fill();ctx.strokeStyle=tok('--ink');ctx.lineWidth=1;ctx.stroke();});}
+  });
+  /* ---- gráfica 2: distancia de cada intento ---- */
+  const g2=canvasWidget(q('#c14l1-cv2'),w=>w<520?.6:.3,(ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);
+    const p={l:44,r:10,t:10,b:26},pw=w-p.l-p.r,ph=h-p.t-p.b,top=Math.max(4,...intentos.map(o=>Math.min(o.dist,8)));
+    const n=Math.max(10,intentos.length),X=i=>p.l+(i+.5)*pw/n,Y=v=>p.t+(1-Math.min(v,top)/top)*ph;
+    ctx.fillStyle=tok('--grid');ctx.globalAlpha=.6;ctx.fillRect(p.l,Y(PISO),pw,Y(0)-Y(PISO));ctx.globalAlpha=1;
+    ctx.font='11px '+tok('--f-mono');ctx.fillStyle=tok('--muted');ctx.strokeStyle=tok('--grid');ctx.lineWidth=1;ctx.textAlign='right';ctx.textBaseline='middle';
+    for(let v=0;v<=top;v+=1){ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(p.l+pw,Y(v));ctx.stroke();ctx.fillText(v,p.l-4,Y(v));}
+    ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('intentos, en orden →',p.l+pw/2,p.t+ph+6);
+    ctx.strokeStyle=tok('--ink');ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(p.l,Y(+sU.value));ctx.lineTo(p.l+pw,Y(+sU.value));ctx.stroke();ctx.setLineDash([]);
+    intentos.forEach((o,i)=>{ctx.fillStyle=tok(COL[o.tipo]);ctx.beginPath();ctx.arc(X(i),Y(o.dist),5.5,0,2*Math.PI);ctx.fill();if(o.dist>top){ctx.fillText('↑',X(i),p.t);}});
+  });
+  function leer(){
+    const u=+sU.value;q('#c14l1-u-o').textContent=nf(u);
+    g1();g2();
+    const out=q('#c14l1-out');
+    if(perfil.length<ENROL){out.innerHTML='<span class="big">Perfil: '+perfil.length+' de '+ENROL+' muestras</span><span>Escribe «banco ejemplo» y pulsa Enter, a tu ritmo normal y sin corregir. Con '+ENROL+' muestras se arma tu perfil: el promedio y la variación de cada uno de los 25 tiempos.</span><span class="hint">Sin teclado físico, usa «6 muestras de Patricia».</span>';return;}
+    let txt='<span class="big">Perfil con '+perfil.length+' muestras · '+intentos.length+' intentos medidos</span>';
+    if(ult&&ult.dist!==null){
+      const d=ult.dist,dec=d<PISO?'<span class="warn">sospechoso: demasiado perfecto</span>':d<=u?'<span class="ok">aceptado</span>':'<span class="warn">rechazado</span>';
+      txt+='<span>Último: '+NOM[ult.tipo]+' · distancia '+nf(d)+' → '+dec+'</span>';
+      if(ult.tipo==='imi')txt+='<span>El robot copió tu promedio con ±5 ms de ruido: la distancia queda cerca de 0, por debajo de cualquier umbral. Lo delata lo contrario: ninguna persona escribe tan igual a su promedio. Por eso hay un piso («demasiado perfecto», distancia menor que '+nf(PISO)+').</span>';
+      if(ult.tipo==='rob')txt+='<span>El robot constante sostiene cada tecla 50 ms y salta 30 ms: lejos de cualquier ritmo humano.</span>';
+    }
+    const mios=intentos.filter(o=>o.tipo==='tu'),ajenos=intentos.filter(o=>o.tipo!=='tu');
+    const frr=mios.length?mios.filter(o=>o.dist>u||o.dist<PISO).length/mios.length:null;
+    const far=ajenos.length?ajenos.filter(o=>o.dist<=u&&o.dist>=PISO).length/ajenos.length:null;
+    txt+='<span>Con el umbral '+nf(u)+': FRR (tus intentos rechazados) '+(frr===null?'—':pc(frr)+' de '+mios.length)+' · FAR (ajenos aceptados) '+(far===null?'—':pc(far)+' de '+ajenos.length)+'</span>';
+    txt+='<span class="hint">La distancia es el promedio, en las 25 medidas, de cuántas desviaciones se aleja el intento del promedio del perfil (z por característica). Sube el umbral y bajan los rechazos tuyos, pero suben los ajenos aceptados.</span>';
+    out.innerHTML=txt;
+  }
+  q('#c14l1-pat').addEventListener('click',()=>{perfil=[];intentos=[];ult=null;perfilDe='pat';for(let i=0;i<ENROL;i++)perfil.push(muestra(PATRICIA));ult={x:perfil[ENROL-1],tipo:'tu',dist:null};estado('Perfil armado con 6 muestras simuladas de Patricia.');leer();});
+  q('#c14l1-pat1').addEventListener('click',()=>{agregar(muestra(PATRICIA),'tu','pat');});
+  q('#c14l1-otra').addEventListener('click',()=>{otraN++;agregar(muestra(persona(100+otraN)),'otra');});
+  q('#c14l1-rob').addEventListener('click',()=>{agregar([...Array(T)].map(()=>50).concat([...Array(T-1)].map(()=>30)),'rob');});
+  q('#c14l1-imi').addEventListener('click',()=>{const s=stats();if(!s){agregar([],'imi');return;}agregar(s.mu.map(m=>m+(r()*10-5)),'imi');});
+  q('#c14l1-reset').addEventListener('click',()=>{perfil=[];intentos=[];ult=null;otraN=0;perfilDe=null;limpiar();estado('');leer();});
+  sU.addEventListener('input',leer);
+  leer();
+})();
+</script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="14-lab-2"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d=1)=>{const s=Math.abs(n).toFixed(d).split('.');return (n<0?'−':'')+s.join(',');};
+  /* ---- historia de Patricia: 120 sesiones en 90 días (simuladas) ---- */
+  const N=120;
+  const HIST={
+    dis:{nom:'dispositivo',peso:1.0,c:{tel:118,nuevo:0,lap:2,emu:0},txt:{tel:'su teléfono',nuevo:'un teléfono nuevo',lap:'una laptop',emu:'un emulador'}},
+    ver:{nom:'versión',peso:0.3,c:{misma:117,act:3,otra:0},txt:{misma:'la misma versión',act:'una versión recién actualizada',otra:'otro sistema'}},
+    red:{nom:'red',peso:0.8,c:{casa:80,datos:38,ofi:2,vpn:0,pais:0},txt:{casa:'el Wi-Fi de su casa',datos:'datos móviles',ofi:'el Wi-Fi de una oficina',vpn:'una VPN',pais:'una IP de otro país'}},
+    idi:{nom:'idioma',peso:0.6,c:{es:120,en:0},txt:{es:'español',en:'inglés'}},
+    zon:{nom:'zona horaria',peso:0.6,c:{misma:120,otra:0},txt:{misma:'su zona horaria',otra:'otra zona horaria'}},
+    hor:{nom:'hora',peso:0.4,c:{noche:70,dia:48,madr:2},txt:{noche:'de noche',dia:'a mediodía',madr:'de madrugada'}}
+  };
+  const PUNTOS=4,ZONAS=[30,70];
+  const PRE={
+    casa:{dis:'tel',ver:'misma',red:'casa',idi:'es',zon:'misma',hor:'noche',ope:'saldo',tec:.85},
+    act:{dis:'tel',ver:'act',red:'datos',idi:'es',zon:'misma',hor:'noche',ope:'saldo',tec:.9},
+    lap:{dis:'lap',ver:'misma',red:'ofi',idi:'es',zon:'misma',hor:'dia',ope:'saldo',tec:.95},
+    emu:{dis:'emu',ver:'otra',red:'vpn',idi:'es',zon:'misma',hor:'madr',ope:'nueva',tec:2.4}
+  };
+  const sel=k=>q('#c14l2-'+k),sTec=q('#c14l2-tec');
+  /* sorpresa: cuántos bits cuesta ver este valor en la historia (con medio conteo de suavizado) */
+  function sorpresa(a,v){const h=HIST[a],k=Object.keys(h.c).length;return Math.log2((N+.5*k)/(h.c[v]+.5));}
+  function calcular(){
+    const partes=[];
+    Object.keys(HIST).forEach(a=>{const v=sel(a).value,b=sorpresa(a,v);partes.push({nom:HIST[a].nom,pts:PUNTOS*HIST[a].peso*b,bits:b,col:'--d-sis',a,v});});
+    let reglas=0,motivos=[];
+    if(sel('dis').value==='emu'){reglas+=40;motivos.push('emulador (+40)');}
+    if(sel('red').value==='vpn'){reglas+=15;motivos.push('VPN o centro de datos (+15)');}
+    if(sel('red').value==='pais'){reglas+=20;motivos.push('IP de otro país (+20)');}
+    partes.push({nom:'reglas fijas',pts:reglas,col:'--c-red'});
+    const t=+sTec.value;partes.push({nom:'comportamiento',pts:Math.min(45,Math.max(0,(t-0.9)*25)),col:'--c-apl'});
+    partes.push({nom:'operación',pts:sel('ope').value==='nueva'?15:0,col:'--c-tra'});
+    const total=Math.min(100,partes.reduce((s,p)=>s+p.pts,0));
+    return {partes,total,motivos,t};
+  }
+  const dib=canvasWidget(q('#c14l2-cv'),w=>w<520?.95:.5,(ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);
+    const R=calcular(),lab=w<520?110:122,p={l:lab,r:46,t:8,b:64},pw=w-p.l-p.r,n=R.partes.length,fila=(h-p.t-p.b)/n;
+    const mx=Math.max(50,...R.partes.map(o=>o.pts)),X=v=>p.l+v/mx*pw;
+    ctx.font='12px '+tok('--f-display');ctx.textBaseline='middle';
+    R.partes.forEach((o,i)=>{const y=p.t+i*fila+fila/2;
+      ctx.fillStyle=tok('--ink');ctx.textAlign='right';ctx.fillText(o.nom,p.l-6,y);
+      ctx.fillStyle=tok(o.col);ctx.fillRect(p.l,y-fila*.32,Math.max(1.5,X(o.pts)-p.l),fila*.64);
+      ctx.fillStyle=tok('--muted');ctx.textAlign='left';ctx.font='11px '+tok('--f-mono');ctx.fillText(nf(o.pts),X(o.pts)+4,y);ctx.font='12px '+tok('--f-display');});
+    /* escala total 0-100 */
+    const y0=h-p.b+18,L=12,W=w-24,XT=v=>L+v/100*W;
+    [[0,ZONAS[0],'--good-soft','permitir'],[ZONAS[0],ZONAS[1],'--d-oper-s','segundo factor'],[ZONAS[1],100,'--warm-soft','bloquear y revisar']].forEach(z=>{
+      ctx.fillStyle=tok(z[2]);ctx.fillRect(XT(z[0]),y0,XT(z[1])-XT(z[0]),18);
+      ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.font='11px '+tok('--f-display');ctx.fillText(z[3],(XT(z[0])+XT(z[1]))/2,y0+30);});
+    ctx.strokeStyle=tok('--line');ctx.lineWidth=1;ctx.strokeRect(L,y0,W,18);
+    ctx.fillStyle=tok('--ink');ctx.beginPath();const xt=XT(R.total);ctx.moveTo(xt,y0+20);ctx.lineTo(xt-7,y0+34);ctx.lineTo(xt+7,y0+34);ctx.closePath();ctx.fill();
+    ctx.fillRect(xt-1.5,y0-4,3,26);
+    ctx.font='600 12px '+tok('--f-mono');ctx.textAlign=R.total>85?'right':'left';ctx.fillText('riesgo '+nf(R.total,0),R.total>85?xt-6:xt+6,y0-10);
+  });
+  function leer(){
+    q('#c14l2-tec-o').textContent=nf(+sTec.value,2);
+    dib();
+    const R=calcular(),dec=q('#c14l2-dec');
+    if(R.total<ZONAS[0]){dec.className='c14l2-dec ok';dec.textContent='Riesgo '+nf(R.total,0)+' de 100 → permitir sin preguntar';}
+    else if(R.total<ZONAS[1]){dec.className='c14l2-dec med';dec.textContent='Riesgo '+nf(R.total,0)+' de 100 → pedir un segundo factor (aprobar en la app o clave de un solo uso)';}
+    else{dec.className='c14l2-dec mal';dec.textContent='Riesgo '+nf(R.total,0)+' de 100 → bloquear la operación y mandar el caso a revisión';}
+    const raros=R.partes.filter(o=>o.a&&o.bits>2).map(o=>'<b>'+HIST[o.a].txt[o.v]+'</b> ('+HIST[o.a].c[o.v]+' de '+N+' sesiones, '+nf(o.bits)+' bits)');
+    let txt='<span>Historia de Patricia: '+N+' sesiones en 90 días, casi todas desde su teléfono, en el Wi-Fi de su casa o con datos, de noche o a mediodía.</span>';
+    txt+=raros.length?'<span>Lo nuevo en esta sesión: '+raros.join(' · ')+'.</span>':'<span>Nada de esta sesión es raro para Patricia: cada valor aparece en muchas de sus sesiones.</span>';
+    if(R.motivos.length)txt+='<span class="warn">Reglas fijas: '+R.motivos.join(', ')+'. No dependen de su historia: un emulador no es normal para ninguna clienta.</span>';
+    if(sel('ver').value==='act')txt+='<span>Una actualización cambia la huella, pero el modelo le da poco peso a la versión (0,3): se espera que cambie cada pocas semanas. Es la diferencia entre lo que distingue y lo que dura.</span>';
+    if(R.t>1.3)txt+='<span>El tecleo está lejos de su perfil (distancia '+nf(R.t,2)+'): el comportamiento suma '+nf(Math.min(45,(R.t-0.9)*25))+' puntos.</span>';
+    else if(R.total>=ZONAS[0])txt+='<span>El tecleo se parece al de Patricia (distancia '+nf(R.t,2)+'), pero el dispositivo y la red son nuevos: el banco no bloquea, pregunta.</span>';
+    txt+='<span class="hint">Cada valor de la huella suma 4 × peso × bits de sorpresa; los bits miden qué tan rara es esa respuesta en la historia de Patricia: log₂(sesiones ÷ veces que apareció), con medio conteo extra para lo que nunca apareció.</span>';
+    q('#c14l2-out').innerHTML=txt;
+  }
+  raiz.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>{const pr=PRE[b.dataset.pre];Object.keys(pr).forEach(k=>{if(k==='tec')sTec.value=pr.tec;else sel(k).value=pr[k];});
+    raiz.querySelectorAll('[data-pre]').forEach(o=>o.setAttribute('aria-pressed',o===b));leer();}));
+  ['dis','ver','red','idi','zon','hor','ope'].forEach(k=>sel(k).addEventListener('change',()=>{raiz.querySelectorAll('[data-pre]').forEach(o=>o.setAttribute('aria-pressed','false'));leer();}));
+  sTec.addEventListener('input',leer);
+  raiz.querySelector('[data-pre="casa"]').setAttribute('aria-pressed','true');
+  leer();
+})();
+</script>
+</body>
+</html>

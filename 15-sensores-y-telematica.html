@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sensores y telemática · Aprendizaje automático · Aprendizaje automático</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Cómo aprende una máquina de los datos: regresión, clasificación, validación, métricas, árboles y ensambles, SVM, aprendizaje no supervisado, pipelines e interpretabilidad, y su uso contra el fraude y el riesgo con grafos, biometría conductual, telemática y reservas siniestro a siniestro, con scikit-learn corriendo en la página.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="sensores-y-telematica">
+<header class="topbar"><a class="brand" href="index.html">Aprendizaje <b>automático</b></a><span class="eyebrow">Curso visual e interactivo · Datos e inteligencia artificial</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 15 DE 16</span><h1>Datos de sensores y telemática</h1><p class="lede">El teléfono de un conductor registra decenas de números por segundo mientras maneja: cómo acelera, cómo gira y dónde está. Este capítulo sigue esa señal desde que sale del sensor hasta que se convierte en un puntaje: limpiarla, cortarla en viajes, contar frenadas y curvas, juntar semanas de viajes por conductor y, al final, comprobar contra los siniestros que el puntaje de verdad separa a quien choca más.</p></header>
+<section><div class="prose"><p>Tobías Olivares, científico de datos del área actuarial de Seguros Ejemplo, tiene un encargo nuevo. La aseguradora ofrece a los clientes de su cartera de auto una app de manejo: el cliente la instala en su teléfono, la app registra sus viajes y, si maneja con cuidado, recibe un descuento al renovar. Diez mil asegurados la usan desde julio de 2025. La pregunta para Tobías es la de siempre en este curso, con datos que no se parecen a ninguna tabla anterior: ¿el puntaje que calcula la app separa de verdad a los conductores que chocan más? Todos los datos de este capítulo son simulados.</p><p>Lo que aprendiste sigue valiendo. Agregar muchas filas en una por cliente es lo que hizo el capítulo 10 (<a href="10-variables-y-pipelines.html">Variables y pipelines</a>); validar en el tiempo y en clientes que el modelo no vio es el capítulo 04 (<a href="04-validacion.html">Validación</a>); ordenar por riesgo y medir cuánto concentra el modelo se parece a la curva ROC del capítulo 05 (<a href="05-metricas.html">Métricas</a>). Lo nuevo es todo lo que pasa antes de tener una tabla: la señal.</p></div><figure class="fig fig-flujo" id="15-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 340" style="min-width:780px" role="img" aria-label="Del sensor al puntaje en seis pasos: el teléfono mide con el acelerómetro, el giroscopio y el GPS; la señal se limpia; se corta en viajes; cada viaje se resume en características; los viajes de semanas se agregan en un puntaje por conductor; y el puntaje se valida contra los siniestros. Debajo de cada paso, cuántos datos quedan, de cientos de miles de lecturas por hora a un solo número. Una flecha roja vuelve de la validación al principio">
+<defs>
+<marker id="c15d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="c15d1-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="12" y="40" width="142" height="132" rx="12" class="d-casa"/>
+<text x="24" y="62" class="t t-xs t-b k-casa">1 · MEDIR</text>
+<text x="24" y="86" class="t t-s">acelerómetro</text>
+<text x="24" y="104" class="t t-s">giroscopio</text>
+<text x="24" y="122" class="t t-s">GPS</text>
+<text x="24" y="146" class="t t-xs t-m">EN EL TELÉFONO</text>
+<path d="M154 106H168" class="ln" marker-end="url(#c15d1-m)"/>
+<rect x="172" y="40" width="142" height="132" rx="12" class="c-fis"/>
+<text x="184" y="62" class="t t-xs t-b k-fis">2 · LIMPIAR</text>
+<text x="184" y="86" class="t t-s">saltos de GPS</text>
+<text x="184" y="104" class="t t-s">filtro paso bajo</text>
+<text x="184" y="122" class="t t-s">restar inclinación</text>
+<text x="184" y="146" class="t t-xs t-m">SECCIÓN 2</text>
+<path d="M314 106H328" class="ln" marker-end="url(#c15d1-m)"/>
+<rect x="332" y="40" width="142" height="132" rx="12" class="c-fis"/>
+<text x="344" y="62" class="t t-xs t-b k-fis">3 · CORTAR</text>
+<text x="344" y="86" class="t t-s">inicio y fin</text>
+<text x="344" y="104" class="t t-s">tiempo de parada</text>
+<text x="344" y="122" class="t t-s">¿quién manejaba?</text>
+<text x="344" y="146" class="t t-xs t-m">SECCIÓN 3</text>
+<path d="M474 106H488" class="ln" marker-end="url(#c15d1-m)"/>
+<rect x="492" y="40" width="142" height="132" rx="12" class="d-sis"/>
+<text x="504" y="62" class="t t-xs t-b k-sis">4 · RESUMIR</text>
+<text x="504" y="86" class="t t-s">frenadas, curvas</text>
+<text x="504" y="104" class="t t-s">velocidad, horario</text>
+<text x="504" y="122" class="t t-s">uso del teléfono</text>
+<text x="504" y="146" class="t t-xs t-m">SECCIÓN 4</text>
+<path d="M634 106H648" class="ln" marker-end="url(#c15d1-m)"/>
+<rect x="652" y="40" width="142" height="132" rx="12" class="d-sis"/>
+<text x="664" y="62" class="t t-xs t-b k-sis">5 · AGREGAR</text>
+<text x="664" y="86" class="t t-s">sumar semanas</text>
+<text x="664" y="104" class="t t-s">encoger tasas</text>
+<text x="664" y="122" class="t t-s">modelo → puntaje</text>
+<text x="664" y="146" class="t t-xs t-m">SECCIÓN 5</text>
+<path d="M794 106H808" class="ln" marker-end="url(#c15d1-m)"/>
+<rect x="812" y="40" width="136" height="132" rx="12" class="caja" style="stroke:var(--warm);stroke-width:1.6"/>
+<text x="824" y="62" class="t t-xs t-b k-warm">6 · VALIDAR</text>
+<text x="824" y="86" class="t t-s">frecuencia</text>
+<text x="824" y="104" class="t t-s">por decil, Gini,</text>
+<text x="824" y="122" class="t t-s">estabilidad</text>
+<text x="824" y="146" class="t t-xs t-m">SECCIÓN 6</text>
+<text x="12" y="24" class="t t-b">Del sensor al puntaje</text>
+<text x="12" y="200" class="t t-xs t-m">CUÁNTOS DATOS QUEDAN (UN CONDUCTOR, 26 SEMANAS)</text>
+<path d="M12 210H948" class="ln"/>
+<text x="83" y="232" class="t t-s t-mono" text-anchor="middle">540.000</text>
+<text x="83" y="250" class="t t-xs t-m" text-anchor="middle">LECTURAS POR HORA</text>
+<text x="83" y="266" class="t t-xs t-m" text-anchor="middle">(50 HZ × 3 EJES)</text>
+<text x="243" y="232" class="t t-s t-mono" text-anchor="middle">la misma señal</text>
+<text x="243" y="250" class="t t-xs t-m" text-anchor="middle">SIN SALTOS NI</text>
+<text x="243" y="266" class="t t-xs t-m" text-anchor="middle">INCLINACIÓN</text>
+<text x="403" y="232" class="t t-s t-mono" text-anchor="middle">≈ 260 viajes</text>
+<text x="403" y="250" class="t t-xs t-m" text-anchor="middle">UNOS 10 POR SEMANA</text>
+<text x="563" y="232" class="t t-s t-mono" text-anchor="middle">260 filas</text>
+<text x="563" y="250" class="t t-xs t-m" text-anchor="middle">UNA POR VIAJE</text>
+<text x="723" y="232" class="t t-s t-mono" text-anchor="middle">1 fila → 1 número</text>
+<text x="723" y="250" class="t t-xs t-m" text-anchor="middle">PUNTAJE DE 0 A 100</text>
+<text x="880" y="232" class="t t-s t-mono" text-anchor="middle">siniestros</text>
+<text x="880" y="250" class="t t-xs t-m" text-anchor="middle">DEL PERIODO SIGUIENTE</text>
+<path d="M880 262V306H5V106H10" class="ln" style="stroke:var(--warm);stroke-width:1.6;fill:none" marker-end="url(#c15d1-w)"/>
+<text x="480" y="326" class="t t-s k-warm" text-anchor="middle">si el puntaje no separa, revisa primero la limpieza y el corte, no el modelo</text>
+</svg></div><figcaption><b>Del sensor al puntaje, en seis pasos.</b> De izquierda a derecha: el teléfono mide (acelerómetro, giroscopio y GPS), la señal se limpia, se corta en viajes, cada viaje se resume en características, los viajes de semanas se agregan en un puntaje por conductor y el puntaje se valida contra los siniestros. Debajo de cada paso, qué cantidad de datos queda: de millones de lecturas por conductor a un solo número. La flecha roja de abajo vuelve de la validación al principio: si el puntaje no separa, el problema suele estar en la limpieza o en el corte, no en el modelo.</figcaption></figure></section>
+<section><h2>La señal de manejo: acelerómetro, giroscopio y GPS, con su frecuencia y su ruido</h2><div class="analogia"><b>Imagínalo así</b><p>Un médico que ausculta no oye solo el corazón: oye también la respiración, el roce de la ropa y el ruido de la sala. Su oficio es separar el latido de todo lo demás. Con la señal de un teléfono en un auto pasa lo mismo: la frenada está ahí, mezclada con los baches, el motor y la mano que acomoda el teléfono.</p></div><div class="prose"><p>Un teléfono trae tres sensores que sirven para medir el manejo:</p><ul><li>El <b>acelerómetro</b> (<i>accelerometer</i>) mide la aceleración en tres ejes, en metros por segundo al cuadrado (m/s²), <b>incluida la gravedad</b>. Quieto sobre la mesa marca 9,8 m/s² hacia arriba. Una frenada fuerte de un auto ronda los 3 a 5 m/s², es decir, de 0,3 a 0,5 veces la gravedad (0,3 g a 0,5 g).</li><li>El <b>giroscopio</b> (<i>gyroscope</i>) mide la velocidad de giro alrededor de cada eje, en radianes por segundo. Sirve para ver las curvas y para saber si el teléfono se movió dentro del auto.</li><li>El <b>GPS</b> (<i>Global Positioning System</i>, sistema de posicionamiento global) da la posición, la velocidad y la hora. Con cielo despejado, un teléfono suele ubicarse dentro de un radio de unos 4,9 m, y bastante peor entre edificios, puentes y árboles.</li></ul><p>Cada sensor entrega datos a su propio ritmo, su <b>frecuencia de muestreo</b> (<i>sampling rate</i>), medida en hercios (Hz), es decir, muestras por segundo. El GPS suele dar una posición por segundo (1 Hz). El acelerómetro puede dar cientos: en Android, una app pide un ritmo con <code>SensorManager</code> y el sistema lo limita a 200 Hz salvo que la app declare un permiso especial; en iOS, el marco Core Motion cumple el mismo papel. Las apps de telemática suelen pedir entre 10 y 50 Hz, porque cada muestra gasta batería y datos móviles.</p><p>Cada lectura trae ruido. El acelerómetro vibra con el motor y salta con cada bache; el GPS se desvía metros, y a veces cientos de metros cuando la señal rebota en un edificio. Además, el teléfono no está alineado con el auto: va en un soporte, en el bolsillo o en el asiento, inclinado de cualquier manera, así que el «adelante» del teléfono casi nunca es el «adelante» del auto.</p></div><figure class="fig fig-esquema" id="15-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:740px" role="img" aria-label="Arriba, un teléfono inclinado en su soporte dentro de un auto, con sus tres ejes en azul que no coinciden con los ejes del auto en verde; por la inclinación de 12 grados, unos 2 metros por segundo al cuadrado de la gravedad caen en el eje adelante. Abajo, diez segundos de la aceleración hacia adelante: la señal cruda en gris tiene dos baches que bajan hasta menos 6, más que la frenada; la señal filtrada en naranja borra los baches y deja la frenada como un valle de unos 2 segundos que cruza el umbral de menos 3">
+<defs><marker id="c15d2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="c15d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker>
+<marker id="c15d2-v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-enl)"/></marker></defs>
+<text x="20" y="24" class="t t-b">Lo que mide el teléfono y lo que pasó en el auto</text>
+<rect x="20" y="40" width="300" height="120" rx="40" class="caja"/>
+
+<text x="36" y="60" class="t t-xs t-m">AUTO VISTO DE LADO</text>
+<path d="M60 140H140" class="ln" style="stroke:var(--c-enl);stroke-width:2" marker-end="url(#c15d2-v)"/><text x="60" y="156" class="t t-s k-enl">adelante</text>
+<path d="M60 140V84" class="ln" style="stroke:var(--c-enl);stroke-width:2" marker-end="url(#c15d2-v)"/><text x="66" y="96" class="t t-s k-enl">arriba</text>
+<g transform="rotate(-12 215 110)"><rect x="200" y="76" width="30" height="58" rx="5" class="c-red"/>
+<path d="M215 105H262" class="ln" style="stroke:var(--c-red);stroke-width:2" marker-end="url(#c15d2-a)"/><text x="266" y="109" class="t t-s k-red">y</text>
+<path d="M215 105V66" class="ln" style="stroke:var(--c-red);stroke-width:2" marker-end="url(#c15d2-a)"/><text x="219" y="62" class="t t-s k-red">z</text></g>
+<text x="236" y="154" class="t t-xs t-m" text-anchor="middle">TELÉFONO EN SU SOPORTE, 12°</text>
+<text x="350" y="62" class="t t-s"><tspan class="t-b">Los ejes no coinciden.</tspan> El teléfono mide en sus ejes (x, y, z, en azul);</text>
+<text x="350" y="82" class="t t-s">el auto se mueve en los suyos (adelante, al lado, arriba, en verde).</text>
+<text x="350" y="108" class="t t-s"><tspan class="t-b">La gravedad se cuela.</tspan> Con 12° de inclinación, 9,8 × sen(12°) ≈ 2,0 m/s²</text>
+<text x="350" y="128" class="t t-s">caen siempre en el eje «adelante»: una frenada de −4 se lee como −2.</text>
+<text x="350" y="154" class="t t-s t-m">Se corrige midiendo en las paradas o rotando a los ejes del auto.</text>
+<text x="20" y="182" class="t t-xs t-m">ACELERACIÓN HACIA ADELANTE (M/S²), YA SIN LA INCLINACIÓN · DIEZ SEGUNDOS</text>
+<rect x="412" y="196" width="192" height="170" style="fill:var(--good-soft)"/>
+<text x="508" y="210" class="t t-xs k-enl" text-anchor="middle">FRENADA REAL (2 S)</text>
+<path d="M60 194H860" class="ln" style="stroke-opacity:.35"/><text x="54" y="198" class="t t-xs t-m" text-anchor="end">4</text><path d="M60 222H860" class="ln" style="stroke-opacity:.35"/><text x="54" y="226" class="t t-xs t-m" text-anchor="end">2</text><path d="M60 250H860" class="ln" style="stroke-opacity:.35"/><text x="54" y="254" class="t t-xs t-m" text-anchor="end">0</text><path d="M60 278H860" class="ln" style="stroke-opacity:.35"/><text x="54" y="282" class="t t-xs t-m" text-anchor="end">−2</text><path d="M60 306H860" class="ln" style="stroke-opacity:.35"/><text x="54" y="310" class="t t-xs t-m" text-anchor="end">−4</text><path d="M60 334H860" class="ln" style="stroke-opacity:.35"/><text x="54" y="338" class="t t-xs t-m" text-anchor="end">−6</text><path d="M60 362H860" class="ln" style="stroke-opacity:.35"/><text x="54" y="366" class="t t-xs t-m" text-anchor="end">−8</text><text x="60" y="386" class="t t-xs t-m" text-anchor="middle">0 S</text><text x="220" y="386" class="t t-xs t-m" text-anchor="middle">2 S</text><text x="380" y="386" class="t t-xs t-m" text-anchor="middle">4 S</text><text x="540" y="386" class="t t-xs t-m" text-anchor="middle">6 S</text><text x="700" y="386" class="t t-xs t-m" text-anchor="middle">8 S</text><text x="860" y="386" class="t t-xs t-m" text-anchor="middle">10 S</text>
+<polyline points="60,237 64,266 68,247 72,254 76,253 80,251 84,263 88,251 92,255 96,229 100,249 104,252 108,252 112,254 116,257 120,252 124,247 128,252 132,244 136,251 140,250 144,240 148,247 152,253 156,251 160,247 164,238 168,252 172,252 176,244 180,256 184,252 188,244 192,246 196,249 200,246 204,268 208,244 212,256 216,261 220,339 224,274 228,194 232,229 236,278 240,250 244,241 248,245 252,249 256,243 260,251 264,256 268,246 272,246 276,251 280,255 284,249 288,266 292,246 296,247 300,260 304,250 308,256 312,245 316,263 320,256 324,246 328,243 332,264 336,253 340,248 344,254 348,240 352,258 356,248 360,257 364,241 368,250 372,252 376,261 380,239 384,245 388,245 392,243 396,248 400,265 404,277 408,289 412,286 416,315 420,310 424,308 428,305 432,302 436,314 440,317 444,306 448,298 452,301 456,305 460,308 464,304 468,308 472,301 476,311 480,305 484,307 488,303 492,305 496,290 500,297 504,297 508,319 512,308 516,310 520,303 524,320 528,299 532,299 536,314 540,312 544,311 548,306 552,302 556,293 560,307 564,301 568,305 572,295 576,301 580,297 584,302 588,285 592,278 596,252 600,246 604,252 608,253 612,247 616,254 620,256 624,247 628,234 632,252 636,254 640,257 644,258 648,247 652,245 656,250 660,248 664,249 668,249 672,260 676,253 680,249 684,255 688,253 692,255 696,252 700,336 704,281 708,194 712,217 716,274 720,239 724,263 728,245 732,253 736,249 740,245 744,243 748,243 752,249 756,240 760,252 764,251 768,245 772,253 776,236 780,244 784,236 788,250 792,252 796,249 800,245 804,254 808,248 812,250 816,240 820,254 824,243 828,254 832,256 836,254 840,257 844,249 848,244 852,249 856,246" style="fill:none;stroke:var(--muted);stroke-width:1.2;stroke-opacity:.8"/>
+<polyline points="100,251 104,251 108,250 112,250 116,250 120,250 124,250 128,249 132,249 136,248 140,249 144,249 148,249 152,249 156,249 160,248 164,248 168,249 172,249 176,249 180,250 184,254 188,256 192,253 196,251 200,253 204,253 208,253 212,253 216,253 220,253 224,252 228,253 232,253 236,253 240,253 244,253 248,252 252,253 256,253 260,252 264,248 268,247 272,251 276,252 280,251 284,251 288,251 292,251 296,252 300,252 304,252 308,252 312,252 316,252 320,252 324,252 328,252 332,251 336,251 340,252 344,251 348,251 352,250 356,250 360,249 364,250 368,252 372,254 376,255 380,258 384,261 388,264 392,267 396,269 400,273 404,276 408,279 412,281 416,284 420,286 424,289 428,292 432,295 436,298 440,301 444,303 448,305 452,306 456,307 460,305 464,305 468,304 472,305 476,305 480,305 484,304 488,305 492,305 496,305 500,305 504,305 508,306 512,306 516,306 520,305 524,305 528,305 532,305 536,304 540,305 544,305 548,305 552,304 556,302 560,299 564,296 568,293 572,291 576,288 580,285 584,282 588,279 592,275 596,273 600,271 604,268 608,266 612,263 616,261 620,258 624,256 628,253 632,251 636,250 640,251 644,251 648,251 652,251 656,251 660,251 664,255 668,257 672,254 676,252 680,253 684,253 688,253 692,253 696,253 700,253 704,253 708,253 712,252 716,252 720,251 724,251 728,251 732,251 736,251 740,250 744,245 748,243 752,246 756,248 760,247 764,247 768,247 772,247 776,247 780,246 784,247 788,247 792,247 796,248 800,248 804,249 808,249 812,249 816,248" style="fill:none;stroke:var(--c-fis);stroke-width:3"/>
+<path d="M60 292H860" style="stroke:var(--warm);stroke-width:1.5;stroke-dasharray:6 4"/>
+<text x="856" y="287" class="t t-xs k-warm" text-anchor="end">UMBRAL −3</text>
+<text x="228" y="356" class="t t-xs t-m" text-anchor="middle">BACHE</text>
+<text x="708" y="356" class="t t-xs t-m" text-anchor="middle">BACHE</text>
+<path d="M600 404H630" style="stroke:var(--muted);stroke-width:1.5"/><text x="636" y="408" class="t t-s">cruda</text>
+<path d="M690 404H720" style="stroke:var(--c-fis);stroke-width:3"/><text x="726" y="408" class="t t-s">media móvil de 1 s</text>
+</svg></div><figcaption><b>Lo que mide el teléfono y lo que pasó en el auto.</b> Arriba, el teléfono en su soporte, inclinado, con dos de sus ejes (y, z) en azul, y los ejes del auto (adelante, al lado, arriba) en verde: no coinciden, y por eso parte de la gravedad cae en el eje «adelante». Abajo, diez segundos de la aceleración hacia adelante: en gris la señal cruda, con dos baches que bajan más que la frenada; en naranja la misma señal filtrada, donde los baches desaparecen y la frenada queda como un valle ancho que cruza el umbral rojo de −3 m/s².</figcaption></figure></section>
+<section><h2>Limpiar la señal: saltos de GPS, filtros que suavizan y la orientación del teléfono</h2><div class="analogia"><b>Imagínalo así</b><p>Para saber cuánto pesa alguien que no se queda quieto en la balanza, no sirve leer la aguja en un instante: se mira dónde oscila durante unos segundos. Promediar en el tiempo borra los saltos rápidos y deja lo que dura.</p></div><div class="prose"><p>La limpieza tiene tres trabajos, uno por cada clase de ruido.</p><p><b>Los saltos del GPS.</b> Si un punto aparece 300 metros al lado del anterior un segundo después, el auto habría ido a más de 1.000 km/h. La regla más simple descarta todo punto que implique una velocidad imposible y rellena el hueco interpolando. Después, una <b>mediana móvil</b> (<i>moving median</i>) de pocos segundos borra los desvíos chicos sin correr los bordes. Las plataformas grandes hacen además <b><i>map matching</b></i> (ajuste al mapa): pegan cada punto a la calle más probable.</p><p><b>Los baches y la vibración.</b> Un bache dura unas décimas de segundo; una frenada dura uno o dos segundos. Esa diferencia de duración es la que permite separarlos. Un <b>filtro</b> (<i>filter</i>) que suaviza la señal deja pasar lo lento y frena lo rápido:</p><ul><li>La <b>media móvil</b> (<i>moving average</i>) reemplaza cada muestra por el promedio de las que la rodean en una ventana. Con 10 muestras por segundo, una ventana de 1 s promedia 10 lecturas: el bache, que sube y baja en tres, casi se anula; la frenada, que dura veinte, se mantiene.</li><li>El <b>filtro paso bajo</b> (<i>low-pass filter</i>) hace lo mismo con más precisión: se le dice a partir de qué frecuencia cortar. Un filtro de Butterworth de 0,5 Hz deja pasar lo que oscila más despacio que una vez cada dos segundos y atenúa lo más rápido. En SciPy se diseña con <code>butter</code> y se aplica con <code>filtfilt</code>, que lo pasa hacia adelante y hacia atrás para no correr la señal en el tiempo.</li></ul><p>Hay un costo: una ventana demasiado larga también aplana las frenadas cortas. El tamaño de la ventana es un hiperparámetro, como la profundidad de un árbol, y se elige mirando cuántos eventos reales se encuentran y cuántos falsos aparecen.</p><p><b>La orientación del teléfono.</b> Si el teléfono está inclinado 12° hacia adelante, una parte de la gravedad, <span class="math">9{,}8 \times \operatorname{sen}(12°) \approx 2{,}0</span> m/s², aparece todo el tiempo en el eje «adelante». Una frenada de −4 m/s² se lee como −2 m/s² y deja de parecer brusca. Hay dos remedios. Uno usa la física: en una parada el auto no acelera, así que lo que mide el teléfono quieto es pura inclinación, y se resta. El otro usa los sensores combinados: Android ofrece la <b>aceleración lineal</b> (<i>linear acceleration</i>), que ya descuenta la gravedad, y con el giroscopio y la dirección del viaje que da el GPS se rota la señal a los ejes del auto. Cada vez que el teléfono se mueve dentro del auto hay que volver a calcularlo.</p></div><div class="lab" id="15-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Del acelerómetro a la frenada: mueve el umbral y la ventana sobre una señal de viaje simulada y mira cuántas frenadas bruscas cuenta y cuántas son baches</h3></div><p class="hint">Cuatro minutos de un viaje simulado a 10 muestras por segundo, con tres frenadas bruscas reales (las franjas verdes), baches cada tanto y el teléfono inclinado. En gris, la señal cruda; en azul, la suavizada con la ventana que elijas. Mueve el umbral y la ventana y mira la cuenta: frenadas encontradas, baches contados como frenadas y frenadas perdidas. Después quita la corrección de la inclinación.</p><style>
+[id="15-lab-1"] .c15l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="15-lab-1"] canvas{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+[id="15-lab-1"] .c15l1-cuenta{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+[id="15-lab-1"] .c15l1-cuenta div{border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:.72rem var(--f-display);color:var(--muted)}
+[id="15-lab-1"] .c15l1-cuenta b{display:block;font:600 1.05rem var(--f-mono);color:var(--ink)}
+[id="15-lab-1"] .c15l1-cuenta .bien b{color:var(--good)}
+[id="15-lab-1"] .c15l1-cuenta .mal b{color:var(--warm)}
+</style>
+<div class="ctls">
+  <label class="ctl">Umbral de frenada brusca (m/s²) <output id="c15l1-u-o"></output>
+    <input id="c15l1-u" type="range" min="1.5" max="6" step="0.1" value="3"></label>
+  <label class="ctl">Ventana de la media móvil (segundos) <output id="c15l1-w-o"></output>
+    <input id="c15l1-w" type="range" min="0" max="4" step="0.1" value="0"></label>
+</div>
+<div class="btns">
+  <button type="button" id="c15l1-inc" aria-pressed="true">Corregir la inclinación del teléfono</button>
+  <button type="button" id="c15l1-rec">Probar 1 s y 3 m/s²</button>
+</div>
+<span class="c15l1-rot">Aceleración hacia adelante del auto (m/s²) · 10 muestras por segundo</span>
+<canvas id="c15l1-cv" role="img" aria-label="Cuatro minutos de aceleración hacia adelante: la señal cruda en gris con picos de baches, la señal suavizada en azul, la línea del umbral en rojo, las tres frenadas reales sombreadas en verde y las frenadas detectadas marcadas con círculos verdes si son reales y cruces rojas si son baches"></canvas>
+<div class="legend"><span>gris: señal cruda</span><span>azul: suavizada</span><span>franja verde: frenada real</span><span>● acierto · ✕ falsa (bache)</span><span>abajo: velocidad (km/h)</span></div>
+<div class="c15l1-cuenta" id="c15l1-cuenta" aria-live="polite"></div>
+<div class="readout texto" id="c15l1-out" aria-live="polite"></div></div><div class="prose"><p>En el laboratorio, con la señal cruda y el umbral en 3 m/s², cuenta 21 frenadas: 17 son baches o vaivenes. Con una ventana de medio segundo a dos segundos quedan justo las tres reales; con 2,5 s se pierde la más corta, y con 3 s, dos. Y sin corregir la inclinación, ninguna ventana que borre los baches encuentra una sola frenada.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Limpia la señal de un día de manejo y córtalo en viajes</h3></div><p>Vas a simular un día del teléfono de un conductor de prueba (el acelerómetro a 10 Hz y el GPS a 1 Hz, con baches, saltos de GPS y el teléfono inclinado), limpiar la señal, contar frenadas bruscas con varios filtros y cortar el día en viajes. Entra a <code>datos-churn</code> y activa el entorno, como en los capítulos anteriores. No hace falta instalar nada: SciPy llegó con scikit-learn en el capítulo 01.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>cd $HOME\datos-churn</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\activate</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cd ~/datos-churn</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Guarda este programa como <code>senal_viaje.py</code> dentro de <code>datos-churn</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 15: de la señal cruda del teléfono a los viajes y las frenadas bruscas.</span>
+<span class="ln"></span>
+<span class="ln">Simula un día del teléfono de un conductor de prueba de Seguros Ejemplo: el acelerómetro</span>
+<span class="ln">a 10 muestras por segundo y el GPS a una por segundo, con ruido, baches, saltos de GPS y el</span>
+<span class="ln">teléfono inclinado en su soporte. Después limpia la señal, cuenta las frenadas bruscas y</span>
+<span class="ln">corta el día en viajes. Todo es simulado (semilla 15).</span>
+<span class="ln">"""</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln">from scipy.signal import butter, filtfilt, medfilt</span>
+<span class="ln"></span>
+<span class="ln">rng = np.random.default_rng(15)</span>
+<span class="ln">HZ = 10                      # muestras del acelerómetro por segundo</span>
+<span class="ln">UMBRAL = 3.0                 # frenada brusca: desaceleración de 3 m/s² o más (unos 0,3 g)</span>
+<span class="ln"></span>
+<span class="ln"># 1. El día: tramos de manejo (velocidad objetivo km/h, segundos, aceleración m/s²) y paradas</span>
+<span class="ln">#    Las paradas de 0 km/h dentro de un tramo son semáforos y atascos; FRENA marca una frenada brusca.</span>
+<span class="ln">FRENA = 4.0</span>
+<span class="ln">manana = [(45, 70, 1.5), (0, 40, 2.0), (50, 120, 1.5), (20, 3, FRENA), (50, 80, 1.5), (0, 75, 2.0),</span>
+<span class="ln">          (60, 200, 1.2), (0, 150, 1.8), (40, 90, 1.5), (0, 60, 2.0), (35, 60, 1.5), (0, 240, 2.0),  # paquete: 4 min</span>
+<span class="ln">          (55, 150, 1.5), (25, 3, FRENA), (55, 160, 1.5), (0, 50, 2.0), (45, 120, 1.5), (0, 1, 2.0)]</span>
+<span class="ln">tarde = [(50, 100, 1.5), (0, 85, 2.0), (65, 260, 1.2), (30, 3, FRENA), (60, 90, 1.5), (0, 420, 2.0),  # panadería: 7 min</span>
+<span class="ln">         (45, 140, 1.5), (0, 35, 2.0), (50, 150, 1.5), (0, 1, 2.0)]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def tramo(fases, v0=0.0):</span>
+<span class="ln">    """Velocidad (m/s) y aceleración real a 10 Hz siguiendo las fases."""</span>
+<span class="ln">    v, vs, acs = v0, [], []</span>
+<span class="ln">    for objetivo, mantener, acel in fases:</span>
+<span class="ln">        objetivo /= 3.6</span>
+<span class="ln">        while abs(v - objetivo) &gt; 1e-6:                       # acelera o frena hasta el objetivo</span>
+<span class="ln">            paso = np.clip(objetivo - v, -acel / HZ, acel / HZ)</span>
+<span class="ln">            acs.append(paso * HZ); v += paso; vs.append(v)</span>
+<span class="ln">        for _ in range(int(mantener * HZ)):                   # mantiene con pequeñas variaciones</span>
+<span class="ln">            a = 0.0 if objetivo == 0 else rng.normal(0, 0.15)</span>
+<span class="ln">            v = max(v + a / HZ, 0.0) if objetivo else 0.0</span>
+<span class="ln">            acs.append(a); vs.append(v)</span>
+<span class="ln">    return np.array(vs), np.array(acs)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">v1, a1 = tramo(manana)</span>
+<span class="ln">v2, a2 = tramo(tarde)</span>
+<span class="ln">t1 = 7 * 3600 + 10 * 60 + np.arange(len(v1)) / HZ             # sale a las 07:10</span>
+<span class="ln">t2 = 17 * 3600 + 30 * 60 + np.arange(len(v2)) / HZ            # vuelve a salir a las 17:30 (9 h estacionado)</span>
+<span class="ln">t, vel, a_real = np.concatenate([t1, t2]), np.concatenate([v1, v2]), np.concatenate([a1, a2])</span>
+<span class="ln"></span>
+<span class="ln"># 2. Lo que mide el teléfono: inclinación en el soporte, vibración y baches</span>
+<span class="ln">INCLINACION = 2.0                                             # teléfono inclinado unos 12°: 9,8 × sen(12°) ≈ 2,0 m/s²</span>
+<span class="ln">acel = a_real + INCLINACION + rng.normal(0, 0.5, len(t))</span>
+<span class="ln">for i in np.flatnonzero((vel &gt; 3) &amp; (rng.random(len(t)) &lt; 1 / (HZ * 25))):   # un bache cada ~25 s en marcha</span>
+<span class="ln">    acel[i:i + 3] += np.array([-6.0, 5.0, -2.5])[: len(acel[i:i + 3])] * rng.uniform(0.7, 1.2)</span>
+<span class="ln"></span>
+<span class="ln"># 3. GPS a 1 Hz: posición a lo largo del camino, con 4,9 m de ruido y 1 % de saltos</span>
+<span class="ln">seg = slice(None, None, HZ)</span>
+<span class="ln">dist = np.cumsum(vel) / HZ</span>
+<span class="ln">gx = dist[seg] + rng.normal(0, 4.9, len(dist[seg]))</span>
+<span class="ln">salto = rng.random(len(gx)) &lt; 0.01</span>
+<span class="ln">gx[salto] += rng.choice([-1, 1], salto.sum()) * rng.uniform(150, 400, salto.sum())</span>
+<span class="ln">tg = t[seg]</span>
+<span class="ln"></span>
+<span class="ln">print("== GPS")</span>
+<span class="ln">vel_gps = np.abs(np.diff(gx)) / np.maximum(np.diff(tg), 1) * 3.6</span>
+<span class="ln">print(f"velocidad máxima cruda: {vel_gps.max():.0f} km/h; distancia cruda {np.abs(np.diff(gx)).sum() / 1000:.1f} km")</span>
+<span class="ln">ok = np.ones(len(gx), bool)</span>
+<span class="ln">for i in range(1, len(gx)):                                   # descarta puntos que implican más de 160 km/h</span>
+<span class="ln">    j = np.flatnonzero(ok[:i])[-1]</span>
+<span class="ln">    if abs(gx[i] - gx[j]) / max(tg[i] - tg[j], 1) * 3.6 &gt; 160:</span>
+<span class="ln">        ok[i] = False</span>
+<span class="ln">gx_l = medfilt(np.interp(tg, tg[ok], gx[ok]), 5)              # rellena y suaviza con una mediana de 5 s</span>
+<span class="ln">vel_l = np.abs(gx_l[5:] - gx_l[:-5]) / np.maximum(tg[5:] - tg[:-5], 1) * 3.6   # velocidad en ventanas de 5 s</span>
+<span class="ln">paso_real = np.diff(dist[seg])</span>
+<span class="ln">print(f"puntos descartados: {(~ok).sum()} de {len(gx)}")</span>
+<span class="ln">print(f"velocidad máxima limpia: {vel_l[tg[5:] - tg[:-5] &lt;= 5].max():.0f} km/h (real {vel.max() * 3.6:.0f})")</span>
+<span class="ln">print(f"distancia limpia {np.abs(np.diff(gx_l)).sum() / 1000:.1f} km (real {paso_real.sum() / 1000:.1f} km)")</span>
+<span class="ln"></span>
+<span class="ln"># 4. Orientación: en las paradas el auto no acelera, así que lo que se mide ahí es la inclinación</span>
+<span class="ln">quieto = vel &lt; 0.1</span>
+<span class="ln">desvio = acel[quieto].mean()</span>
+<span class="ln">print(f"\n== Orientación: desvío medido en {quieto.sum() / HZ / 60:.0f} min de paradas: {desvio:.2f} m/s² (simulado {INCLINACION})")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def frenadas(senal, umbral=UMBRAL):</span>
+<span class="ln">    """Cuenta tramos seguidos por debajo de -umbral, uniendo los que están a menos de 1 s."""</span>
+<span class="ln">    bajo = np.flatnonzero(senal &lt;= -umbral)</span>
+<span class="ln">    if len(bajo) == 0:</span>
+<span class="ln">        return np.array([], int)</span>
+<span class="ln">    cortes = np.flatnonzero(np.diff(bajo) &gt; HZ) + 1</span>
+<span class="ln">    return np.array([g[0] for g in np.split(bajo, cortes)])</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def contar(nombre, senal):</span>
+<span class="ln">    ev = frenadas(senal)</span>
+<span class="ln">    reales = frenadas(a_real, FRENA - 0.1)</span>
+<span class="ln">    acierta = sum(np.any(np.abs(ev - r) &lt; 3 * HZ) for r in reales)</span>
+<span class="ln">    print(f"{nombre:34} {len(ev):3} frenadas · {acierta} de {len(reales)} reales · {len(ev) - acierta} falsas")</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">print(f"\n== Frenadas bruscas (umbral {UMBRAL} m/s²)")</span>
+<span class="ln">contar("señal cruda", acel)</span>
+<span class="ln">corregida = acel - desvio</span>
+<span class="ln">contar("cruda sin la inclinación", corregida)</span>
+<span class="ln">contar("media móvil de 1 s", np.convolve(corregida, np.ones(HZ) / HZ, mode="same"))</span>
+<span class="ln">contar("media móvil de 3 s", np.convolve(corregida, np.ones(3 * HZ) / (3 * HZ), mode="same"))</span>
+<span class="ln">b, a = butter(2, 0.5, fs=HZ)                                  # paso bajo de Butterworth, corte en 0,5 Hz</span>
+<span class="ln">contar("paso bajo de 0,5 Hz (Butterworth)", filtfilt(b, a, corregida))</span>
+<span class="ln">contar("paso bajo de 0,5 Hz, sin corregir", filtfilt(b, a, acel))</span>
+<span class="ln"></span>
+<span class="ln"># 5. Viajes: una parada (velocidad &lt; 3 km/h o un hueco en los datos) de T minutos o más corta el viaje</span>
+<span class="ln">filtrada = filtfilt(b, a, corregida)</span>
+<span class="ln">mov = vel * 3.6 &gt;= 3</span>
+<span class="ln">print("\n== Viajes según el tiempo de parada que corta")</span>
+<span class="ln">for T in [1, 3, 5, 10]:</span>
+<span class="ln">    viaje = np.zeros(len(t), int)</span>
+<span class="ln">    n, ult = 0, None</span>
+<span class="ln">    for i in np.flatnonzero(mov):</span>
+<span class="ln">        if ult is None or t[i] - t[ult] &gt; T * 60:</span>
+<span class="ln">            n += 1</span>
+<span class="ln">        viaje[i] = n</span>
+<span class="ln">        ult = i</span>
+<span class="ln">    filas = []</span>
+<span class="ln">    for k in range(1, n + 1):</span>
+<span class="ln">        m = viaje == k</span>
+<span class="ln">        ev = frenadas(np.where(m, filtrada, 0))</span>
+<span class="ln">        km = (vel[m].sum() / HZ) / 1000</span>
+<span class="ln">        filas.append({"viaje": k, "inicio": pd.to_datetime(t[m][0], unit="s").strftime("%H:%M"),</span>
+<span class="ln">                      "minutos": round((t[m][-1] - t[m][0]) / 60, 1), "km": round(km, 1),</span>
+<span class="ln">                      "vel_max": round(vel[m].max() * 3.6), "frenadas": len(ev),</span>
+<span class="ln">                      "frenadas_100km": round(len(ev) / km * 100, 1)})</span>
+<span class="ln">    tabla = pd.DataFrame(filas)</span>
+<span class="ln">    print(f"\nT = {T} min: {n} viajes")</span>
+<span class="ln">    if T in (1, 5):</span>
+<span class="ln">        print(tabla.to_string(index=False))</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 132 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python senal_viaje.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 senal_viaje.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> con el GPS crudo, el auto llega a unos 1.469 km/h y recorre 49,7 km; al descartar los 27 puntos imposibles y suavizar, la distancia baja a 29,5 km (la real es 28,0) y la velocidad máxima a 85 km/h (la real es 70: los teléfonos calculan la velocidad con el efecto Doppler, que es más preciso que restar posiciones). En los 19 minutos de paradas, el acelerómetro mide 2,00 m/s² de inclinación, la que se simuló. La señal cruda cuenta 42 frenadas, de las cuales solo 1 es real; la media móvil de 1 s y el paso bajo de 0,5 Hz encuentran las 3 reales sin ninguna falsa; la media de 3 s pierde una; y el paso bajo sin corregir la inclinación no encuentra ninguna. Con un corte de 1 minuto el día tiene 8 viajes; con 3 minutos, 4; con 5, 3; con 10, 2.</p></div></section>
+<section><h2>Segmentar en viajes: cuándo empieza, cuándo termina y quién manejaba</h2><div class="analogia"><b>Imagínalo así</b><p>En una película, una escena termina cuando cambia el lugar o pasa el tiempo; un corte de dos segundos dentro de una conversación no la convierte en dos escenas. Decidir dónde termina un viaje es decidir cuánto silencio hace falta para cambiar de escena.</p></div><div class="prose"><p>La app no sabe cuándo empieza un viaje: lo infiere. Los sistemas operativos ayudan con el <b>reconocimiento de actividad</b> (<i>activity recognition</i>), que combina los sensores para decir si la persona camina, va en bicicleta o en un vehículo, y despierta a la app cuando cree que empezó un trayecto. El final es más difícil. Un semáforo de 40 segundos no termina un viaje; dejar un paquete durante cuatro minutos, tal vez; estacionar nueve horas en el trabajo, seguro.</p><p>La regla habitual es un <b>tiempo de parada</b> (<i>stop time</i>): si la velocidad queda por debajo de unos pocos km/h, o no llegan datos, durante T minutos o más, el viaje se corta ahí. El día de la práctica lo muestra: el mismo recorrido son 8 viajes con T = 1 minuto, 3 con T = 5 y 2 con T = 10. Y la elección no es inocente, porque cambia las características: con T = 1, un tramo de 4,0 km con una frenada da 25,2 frenadas cada 100 km; con T = 5, ese tramo queda dentro de un viaje de 15,8 km con dos frenadas, y la tasa baja a 12,7. Los viajes cortos tienen tasas extremas por puro azar, el mismo problema de los clientes con pocos meses del capítulo 10. Lo que importa es fijar una regla y usarla igual en todos los conductores y en todos los periodos.</p></div><figure class="fig fig-esquema" id="15-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:740px" role="img" aria-label="Un día de manejo simulado cortado en viajes con tres reglas. Arriba, los tramos en marcha de la mañana, de 07:10 a 07:40, y de la tarde, de 17:30 a 17:53, separados por nueve horas de estacionamiento, con las paradas rotuladas: 1,3, 2,5, 1,1 y 4 minutos en la mañana y 1,5 y 7 en la tarde, además de semáforos de menos de un minuto. Con un corte de 1 minuto quedan 8 viajes; con 5 minutos, 3; con 10 minutos, 2. Abajo, las señales que ayudan a saber quién manejaba: Bluetooth, el giro al subir, la ruta y la confirmación del cliente">
+<text x="20" y="24" class="t t-b">Un día cortado en viajes</text><text x="20" y="62" class="t t-xs t-m">EL DÍA</text><rect x="110.0" y="50" width="18.8" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="137.7" y="50" width="50.1" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="204.4" y="50" width="49.6" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="287.2" y="50" width="22.8" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="323.3" y="50" width="15.7" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="392.2" y="50" width="74.9" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="478.1" y="50" width="30.1" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="568.3" y="50" width="25.7" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="612.8" y="50" width="85.3" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="791.1" y="50" width="34.1" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><rect x="832.9" y="50" width="37.0" height="16" rx="3" class="caja" style="fill:var(--ink);fill-opacity:.55;stroke:none"/><text x="110" y="44" class="t t-xs t-m">07:10</text><text x="568" y="44" class="t t-xs t-m">17:30</text><text x="508" y="44" class="t t-xs t-m" text-anchor="end">07:40</text><text x="870" y="44" class="t t-xs t-m" text-anchor="end">17:53</text><rect x="514" y="40" width="48" height="200" rx="4" class="caja" style="fill-opacity:.4"/><text x="538" y="62" class="t t-xs t-m" text-anchor="middle">9 H</text><text x="538" y="76" class="t t-xs t-m" text-anchor="middle">ESTAC.</text><text x="196" y="84" class="t t-xs k-warm" text-anchor="middle">1,3</text><text x="271" y="84" class="t t-xs k-warm" text-anchor="middle">2,5</text><text x="317" y="84" class="t t-xs k-warm" text-anchor="middle">1,1</text><text x="366" y="84" class="t t-xs k-warm" text-anchor="middle">4</text><text x="603" y="84" class="t t-xs k-warm" text-anchor="middle">1,5</text><text x="745" y="84" class="t t-xs k-warm" text-anchor="middle">7</text><text x="20" y="100" class="t t-xs t-m">PARADAS EN MINUTOS (LAS DE MENOS DE 1 MIN SON SEMÁFOROS)</text><text x="20" y="132" class="t t-s t-b">corte de 1 min</text><text x="20" y="146" class="t t-xs k-warm">8 VIAJES</text><rect x="110.0" y="124" width="77.7" height="18" rx="4" class="c-red"/><text x="149" y="137" class="t t-xs t-b" text-anchor="middle">1</text><rect x="204.4" y="124" width="49.6" height="18" rx="4" class="c-fis"/><text x="229" y="137" class="t t-xs t-b" text-anchor="middle">2</text><rect x="287.2" y="124" width="22.8" height="18" rx="4" class="c-enl"/><text x="299" y="137" class="t t-xs t-b" text-anchor="middle">3</text><rect x="323.3" y="124" width="15.7" height="18" rx="4" class="c-tra"/><text x="331" y="137" class="t t-xs t-b" text-anchor="middle">4</text><rect x="392.2" y="124" width="116.1" height="18" rx="4" class="c-apl"/><text x="450" y="137" class="t t-xs t-b" text-anchor="middle">5</text><rect x="568.3" y="124" width="25.7" height="18" rx="4" class="c-red"/><text x="581" y="137" class="t t-xs t-b" text-anchor="middle">6</text><rect x="612.8" y="124" width="85.3" height="18" rx="4" class="c-fis"/><text x="655" y="137" class="t t-xs t-b" text-anchor="middle">7</text><rect x="791.1" y="124" width="78.9" height="18" rx="4" class="c-enl"/><text x="831" y="137" class="t t-xs t-b" text-anchor="middle">8</text><text x="20" y="172" class="t t-s t-b">corte de 5 min</text><text x="20" y="186" class="t t-xs k-warm">3 VIAJES</text><rect x="110.0" y="164" width="398.3" height="18" rx="4" class="c-red"/><text x="309" y="177" class="t t-xs t-b" text-anchor="middle">1</text><rect x="568.3" y="164" width="129.8" height="18" rx="4" class="c-fis"/><text x="633" y="177" class="t t-xs t-b" text-anchor="middle">2</text><rect x="791.1" y="164" width="78.9" height="18" rx="4" class="c-enl"/><text x="831" y="177" class="t t-xs t-b" text-anchor="middle">3</text><text x="20" y="212" class="t t-s t-b">corte de 10 min</text><text x="20" y="226" class="t t-xs k-warm">2 VIAJES</text><rect x="110.0" y="204" width="398.3" height="18" rx="4" class="c-red"/><text x="309" y="217" class="t t-xs t-b" text-anchor="middle">1</text><rect x="568.3" y="204" width="301.7" height="18" rx="4" class="c-fis"/><text x="719" y="217" class="t t-xs t-b" text-anchor="middle">2</text><text x="20" y="262" class="t t-s t-m">Los mismos 28 km en los tres casos: cambia cómo se reparten, y con eso las frenadas por cada 100 km.</text><rect x="20" y="290" width="860" height="128" rx="12" class="d-sis"/><text x="36" y="312" class="t t-xs t-b k-sis">¿QUIÉN MANEJABA? SEÑALES QUE AYUDAN</text><text x="36" y="342" class="t t-s t-b">Bluetooth</text><text x="36" y="362" class="t t-s">el teléfono se conectó al</text><text x="36" y="380" class="t t-s">auto o a una baliza</text><text x="248" y="342" class="t t-s t-b">Al subir</text><text x="248" y="362" class="t t-s">el giro del teléfono dice</text><text x="248" y="380" class="t t-s">de qué lado entró</text><text x="460" y="342" class="t t-s t-b">La ruta</text><text x="460" y="362" class="t t-s">paradas regulares de bus,</text><text x="460" y="380" class="t t-s">recorridos de taxi</text><text x="672" y="342" class="t t-s t-b">El cliente</text><text x="672" y="362" class="t t-s">confirma o corrige el en</text><text x="672" y="380" class="t t-s">viaje la app</text><text x="36" y="406" class="t t-s t-m">Es otro clasificador, con su propio error: un viaje de pasajero atribuido al asegurado ensucia su puntaje.</text>
+</svg></div><figcaption><b>Un día cortado en viajes con tres reglas distintas.</b> Arriba, los tramos en marcha del día de la práctica: la mañana sale a las 07:10, el auto queda estacionado nueve horas y la tarde sale a las 17:30. Las paradas están rotuladas con su duración: semáforos de menos de un minuto, un atasco de 2,5 minutos, un paquete de 4 minutos, la panadería de 7 minutos. Debajo, tres barras: con un corte de 1 minuto quedan 8 viajes; con 5 minutos, 3; con 10 minutos, 2. Abajo, las señales que ayudan a saber quién manejaba.</figcaption></figure><div class="lab" id="15-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Segmentación de viajes: ajusta el tiempo de parada que corta un viaje y mira cómo cambian el número de viajes y sus características</h3></div><p class="hint">El día simulado de la práctica, con su velocidad segundo a segundo. Mueve el tiempo de parada que corta un viaje, de medio minuto a 15 minutos, y mira cómo cambian los colores de los viajes, la tabla con los minutos, kilómetros y velocidad máxima de cada uno, y el promedio de kilómetros por viaje. Busca los valores donde el número de viajes salta.</p><style>
+[id="15-lab-2"] .c15l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="15-lab-2"] canvas{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+[id="15-lab-2"] .c15l2-tab{overflow-x:auto}
+[id="15-lab-2"] .c15l2-tab table{border-collapse:collapse;width:100%;font-size:.85rem}
+[id="15-lab-2"] .c15l2-tab th,[id="15-lab-2"] .c15l2-tab td{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+[id="15-lab-2"] .c15l2-tab th:first-child,[id="15-lab-2"] .c15l2-tab td:first-child{text-align:left}
+[id="15-lab-2"] .c15l2-tab td{font-family:var(--f-mono)}
+[id="15-lab-2"] .c15l2-sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+</style>
+<div class="ctls">
+  <label class="ctl">Tiempo de parada que corta un viaje <output id="c15l2-t-o"></output>
+    <input id="c15l2-t" type="range" min="0.5" max="15" step="0.5" value="5"></label>
+</div>
+<div class="btns" role="group" aria-label="Valores de ejemplo">
+  <button type="button" data-t="1">1 min</button>
+  <button type="button" data-t="3">3 min</button>
+  <button type="button" data-t="5">5 min</button>
+  <button type="button" data-t="10">10 min</button>
+</div>
+<span class="c15l2-rot">Velocidad del día (km/h) · cada color es un viaje</span>
+<canvas id="c15l2-cv" role="img" aria-label="La velocidad de un día de manejo simulado, de mañana y de tarde separadas por nueve horas de estacionamiento, con las paradas rotuladas por su duración y cada viaje pintado de un color según el tiempo de parada elegido"></canvas>
+<div class="readout texto" id="c15l2-out" aria-live="polite"></div>
+<div class="c15l2-tab" id="c15l2-tab"></div></div><div class="prose"><p>Queda la pregunta más incómoda: <b>¿quién manejaba?</b> El teléfono del asegurado viaja también cuando él va de pasajero, en taxi o en bus, y esos viajes no son su manejo. Las plataformas usan varias señales: si el teléfono se conectó por Bluetooth al auto o a una baliza pegada al parabrisas, de qué lado del auto se sube la persona (el giro del teléfono al entrar), si el recorrido sigue rutas de transporte público con paradas regulares y, al final, la confirmación del propio cliente en la app. Es un problema de clasificación con su propio modelo y su propia tasa de error, y conviene medirlo: un pasajero de taxi atribuido al asegurado ensucia su puntaje con el estilo de otro.</p></div></section>
+<section><h2>Características del viaje: frenadas y aceleraciones bruscas, velocidad, curvas, horario y uso del teléfono</h2><div class="analogia"><b>Imagínalo así</b><p>Un profesor de manejo no anota cada metro del examen: anota cuántas veces frenaste tarde, si tomaste la curva rápido, si miraste el teléfono. De media hora de recorrido salen cinco o seis marcas que resumen cómo manejas.</p></div><div class="prose"><p>Con la señal limpia y cortada, cada viaje se resume en una fila. Las características más usadas en el mercado son pocas y tienen una razón física o de comportamiento detrás:</p><ul><li><b>Frenadas y aceleraciones bruscas</b> (<i>harsh braking</i>, <i>harsh acceleration</i>): cuántas veces la aceleración filtrada cruzó un umbral (por ejemplo, −3 m/s² para frenar y +3 m/s² para acelerar), por cada 100 km. Una frenada brusca suele ser la consecuencia de ir distraído o demasiado cerca.</li><li><b>Velocidad</b>: la máxima, la media y, sobre todo, la parte del tiempo por encima del límite de la vía, que exige saber el límite de cada calle (otra vez, el mapa).</li><li><b>Curvas</b>: la <b>aceleración lateral</b> (<i>lateral acceleration</i>), que se calcula con el giroscopio o con la velocidad y el cambio de rumbo. Tomar una curva a 4 m/s² laterales es distinto que tomarla a 2.</li><li><b>Horario</b>: la parte de los kilómetros de noche o en horas punta. No describe cómo manejas, sino cuándo te expones.</li><li><b>Uso del teléfono</b>: minutos con la pantalla encendida y desbloqueada, o con el teléfono en la mano, mientras el auto se mueve. Es de las señales que más se asocian al riesgo y de las que más preocupan en privacidad.</li><li><b>Exposición</b>: kilómetros y horas al volante. Es la variable más vieja de todas: el seguro de <b>pago por uso</b> (<i>pay as you drive</i>) cobra por kilómetro, y el de <b>pago según cómo manejas</b> (<i>pay how you drive</i>) suma las demás.</li></ul><p>Hay una investigación pública que conviene conocer. En 2017, Mario Wüthrich propuso resumir cada conductor con un mapa de calor de velocidad contra aceleración y agrupar esos mapas con k-means, el agrupamiento del capítulo 09 (<a href="09-no-supervisado.html">No supervisado</a>), en lugar de elegir umbrales a mano. Es la misma idea de este curso con otra forma de variable: cuando no sabes qué resumen sirve, deja que los datos propongan uno y valídalo después.</p></div></section>
+<section><h2>Del viaje al conductor: agregar semanas de viajes en un puntaje estable</h2><div class="analogia"><b>Imagínalo así</b><p>Una sola partida de ajedrez no dice si alguien juega bien: pudo tener un mal día. El sistema Elo de los ajedrecistas da a cada jugador un número que se mueve poco con cada partida y mucho con cien. Un puntaje de manejo necesita lo mismo: muchos viajes, y que cada uno mueva el número un poco.</p></div><div class="prose"><p>El conductor no es un viaje. Para pasar de miles de filas a una por persona se agregan las semanas, como en el capítulo 10 se agregaban las facturas por cliente. Dos cuidados importan más que el modelo:</p><ol class="steps"><li><span><b>Sumar antes de dividir.</b> La tasa de frenadas de un conductor es el total de frenadas sobre el total de kilómetros, no el promedio de las tasas de cada viaje. Si no, un viaje de 600 metros con una frenada (167 por cada 100 km) pesa lo mismo que uno de 40 km.</span></li><li><span><b>Encoger a quien tiene pocos datos.</b> Un conductor con una semana de 150 km tiene una tasa muy ruidosa. La solución clásica, que la actuaría llama <b>credibilidad</b> (<i>credibility</i>), es mezclar su tasa con la de la cartera, dándole más peso a la suya cuanto más maneja: <span class="math">\text{tasa} = \dfrac{\text{frenadas} + m \cdot \text{tasa de la cartera}}{\text{km} + m}</span>, donde <span class="math">m</span> son los kilómetros «de confianza» que se le prestan a la cartera. Es la misma idea que la regularización del capítulo 02: un poco de sesgo a cambio de mucha menos varianza.</span></li></ol><p>Con las características por conductor, Tobías entrena un modelo de conteo: una regresión de Poisson (<code>PoissonRegressor</code> en scikit-learn), que predice cuántos siniestros espera tener cada conductor por semestre, con los kilómetros entre las variables. La predicción se pasa a una escala que entienda el cliente: 70 puntos es el conductor promedio y cada 20 puntos menos duplican el riesgo esperado. Un árbol potenciado también serviría; aquí basta un modelo que se pueda explicar al regulador variable por variable, como pedía el capítulo 11 (<a href="11-interpretabilidad.html">Interpretabilidad</a>).</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Del viaje al conductor y del puntaje al siniestro</h3></div><p>Vas a simular un año de semanas de manejo de 10.000 conductores, agregarlas por conductor, entrenar el puntaje con la mitad de la cartera y validarlo en la otra mitad contra los siniestros del semestre siguiente: frecuencia por decil, curva de concentración y estabilidad. Trabaja en <code>datos-churn</code> con el entorno activo. Tarda unos diez segundos.</p><ol class="steps"><li><span>Guarda este programa como <code>puntaje_conductores.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Capítulo 15: del viaje al conductor y del puntaje al siniestro.</span>
+<span class="ln"></span>
+<span class="ln">Simula un año de semanas de manejo de 10.000 conductores de la cartera de auto de Seguros</span>
+<span class="ln">Ejemplo (julio de 2025 a junio de 2026), agrega las semanas en características por conductor,</span>
+<span class="ln">entrena un puntaje con la mitad de la cartera y lo valida en la otra mitad contra los</span>
+<span class="ln">siniestros del semestre siguiente. Todo es simulado (semilla 15).</span>
+<span class="ln">"""</span>
+<span class="ln">import numpy as np</span>
+<span class="ln">import pandas as pd</span>
+<span class="ln">from scipy.stats import spearmanr</span>
+<span class="ln">from sklearn.linear_model import PoissonRegressor</span>
+<span class="ln">from sklearn.pipeline import make_pipeline</span>
+<span class="ln">from sklearn.preprocessing import StandardScaler</span>
+<span class="ln"></span>
+<span class="ln">rng = np.random.default_rng(15)</span>
+<span class="ln">N, SEMANAS = 10_000, 52                       # semanas 0-25: semestre 1; 26-51: semestre 2</span>
+<span class="ln"></span>
+<span class="ln"># 1. Cada conductor tiene un estilo oculto (z) que el modelo nunca ve</span>
+<span class="ln">z = rng.normal(0, 1, N)</span>
+<span class="ln">km_sem = rng.lognormal(np.log(160), 0.5, N)                         # km por semana</span>
+<span class="ln">frenadas_100 = np.exp(np.log(3.0) + 0.45 * z + rng.normal(0, 0.25, N))</span>
+<span class="ln">acel_100 = np.exp(np.log(2.5) + 0.35 * z + rng.normal(0, 0.35, N))</span>
+<span class="ln">noche = np.clip(rng.beta(1.5, 12, N) * np.exp(0.2 * z), 0, 0.9)     # parte de los km de noche</span>
+<span class="ln">exceso = 1 / (1 + np.exp(-(-3.2 + 0.5 * z + rng.normal(0, 0.5, N))))  # parte del tiempo sobre el límite</span>
+<span class="ln">telefono = np.exp(np.log(0.8) + 0.35 * z + rng.normal(0, 0.6, N))  # minutos de pantalla por hora</span>
+<span class="ln"></span>
+<span class="ln"># 2. Las semanas: lo que la app cuenta, con el ruido de cada semana</span>
+<span class="ln">km = rng.gamma(4, km_sem[:, None] / 4, (N, SEMANAS))</span>
+<span class="ln">horas = km / 32</span>
+<span class="ln">sem = pd.DataFrame({</span>
+<span class="ln">    "conductor": np.repeat(np.arange(N), SEMANAS),</span>
+<span class="ln">    "semana": np.tile(np.arange(SEMANAS), N),</span>
+<span class="ln">    "km": km.ravel(),</span>
+<span class="ln">    "frenadas": rng.poisson(km * frenadas_100[:, None] / 100).ravel(),</span>
+<span class="ln">    "aceleraciones": rng.poisson(km * acel_100[:, None] / 100).ravel(),</span>
+<span class="ln">    "km_noche": (km * rng.beta(2, 2 * (1 - noche[:, None]) / noche[:, None] + 1e-9, (N, SEMANAS))).ravel(),</span>
+<span class="ln">    "min_exceso": rng.poisson(horas * 60 * exceso[:, None]).ravel(),</span>
+<span class="ln">    "min_telefono": rng.poisson(horas * telefono[:, None]).ravel(),</span>
+<span class="ln">    "horas": horas.ravel(),</span>
+<span class="ln">})</span>
+<span class="ln"></span>
+<span class="ln"># 3. Siniestros de cada semestre: dependen del estilo, de los km y de lo que el teléfono no ve</span>
+<span class="ln">riesgo = (km_sem / 160) ** 0.6 * np.exp(0.45 * z + 0.15 * np.log(telefono / 0.8) + 2 * noche + rng.normal(0, 0.3, N))</span>
+<span class="ln">lam = 0.045 * riesgo / riesgo.mean()                                # 4,5 % por semestre en promedio</span>
+<span class="ln">sin1, sin2 = rng.poisson(lam), rng.poisson(lam)</span>
+<span class="ln">print(f"Siniestros: semestre 1 {sin1.sum()} ({sin1.mean():.1%}), semestre 2 {sin2.sum()} ({sin2.mean():.1%})")</span>
+<span class="ln"></span>
+<span class="ln">CREDIB_KM = 100                                                     # km de «credibilidad» de la cartera</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def agregar(s, credib=True):</span>
+<span class="ln">    """De semanas a una fila por conductor. Las tasas se encogen hacia la cartera si hay pocos km."""</span>
+<span class="ln">    g = s.groupby("conductor").sum()</span>
+<span class="ln">    m = CREDIB_KM if credib else 0</span>
+<span class="ln">    base_f, base_a = g.frenadas.sum() / g.km.sum(), g.aceleraciones.sum() / g.km.sum()</span>
+<span class="ln">    return pd.DataFrame({</span>
+<span class="ln">        "log_km_semana": np.log(g.km / s.semana.nunique()),</span>
+<span class="ln">        "log_frenadas_100km": np.log(100 * (g.frenadas + m * base_f) / (g.km + m) + 0.1),</span>
+<span class="ln">        "log_acel_100km": np.log(100 * (g.aceleraciones + m * base_a) / (g.km + m) + 0.1),</span>
+<span class="ln">        "pct_noche": g.km_noche / g.km,</span>
+<span class="ln">        "pct_exceso": g.min_exceso / (g.horas * 60),</span>
+<span class="ln">        "telefono_min_hora": g.min_telefono / g.horas,</span>
+<span class="ln">    })</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">X1 = agregar(sem[sem.semana &lt; 26])</span>
+<span class="ln">X2 = agregar(sem[sem.semana &gt;= 26])</span>
+<span class="ln">print(f"Semanas agregadas: {len(sem):,} filas -&gt; {len(X1):,} conductores")</span>
+<span class="ln"></span>
+<span class="ln"># 4. El puntaje: Poisson con la mitad de la cartera (semestre 1 -&gt; siniestros del semestre 1)</span>
+<span class="ln">ent = rng.permutation(N) &lt; N // 2</span>
+<span class="ln">modelo = make_pipeline(StandardScaler(), PoissonRegressor(alpha=1e-4)).fit(X1[ent], sin1[ent])</span>
+<span class="ln">coef = pd.Series(modelo[-1].coef_, index=X1.columns).round(3)</span>
+<span class="ln">print("\nCoeficientes (variables estandarizadas):\n" + coef.to_string())</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def puntaje(X):</span>
+<span class="ln">    """De 0 a 100: 70 es el conductor promedio y cada 20 puntos menos duplican el riesgo."""</span>
+<span class="ln">    rel = modelo.predict(X) / modelo.predict(X1[ent]).mean()</span>
+<span class="ln">    return np.clip(70 - 20 * np.log2(rel), 0, 100)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">p1, p2 = puntaje(X1), puntaje(X2)</span>
+<span class="ln">pru = ~ent</span>
+<span class="ln"></span>
+<span class="ln"># 5. Validar contra el semestre siguiente, en conductores que el modelo no vio</span>
+<span class="ln">dec = pd.qcut(-p1[pru], 10, labels=False) + 1                       # decil 1: el mejor puntaje</span>
+<span class="ln">tabla = pd.DataFrame({"decil": dec, "puntaje": p1[pru], "siniestros": sin2[pru]}).groupby("decil").agg(</span>
+<span class="ln">    conductores=("puntaje", "size"), puntaje_medio=("puntaje", "mean"), siniestros=("siniestros", "sum"))</span>
+<span class="ln">tabla["frecuencia"] = (tabla.siniestros / tabla.conductores).map("{:.1%}".format)</span>
+<span class="ln">print("\nFrecuencia del semestre 2 por decil del puntaje del semestre 1 (conductores de prueba):")</span>
+<span class="ln">print(tabla.round(1).to_string())</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def gini(score_riesgo, y):</span>
+<span class="ln">    """Curva de concentración: ordena del más riesgoso al menos riesgoso y acumula siniestros."""</span>
+<span class="ln">    orden = np.argsort(-score_riesgo, kind="stable")</span>
+<span class="ln">    x = np.arange(1, len(y) + 1) / len(y)</span>
+<span class="ln">    c = np.cumsum(y[orden]) / y.sum()</span>
+<span class="ln">    area = np.trapezoid(np.r_[0, c], np.r_[0, x])</span>
+<span class="ln">    return 2 * area - 1, c[int(0.2 * len(y)) - 1]</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">for nombre, s in [("puntaje completo", -p1[pru]), ("solo kilómetros", X1.log_km_semana[pru].to_numpy()),</span>
+<span class="ln">                  ("al azar", rng.random(pru.sum())), ("riesgo real (oculto)", lam[pru])]:</span>
+<span class="ln">    g, top = gini(s, sin2[pru])</span>
+<span class="ln">    print(f"Gini {nombre:22} {g:.3f} · el 20 % peor concentra el {top:.0%} de los siniestros")</span>
+<span class="ln"></span>
+<span class="ln"># 6. Estabilidad: el mismo conductor en dos semestres</span>
+<span class="ln">rho = spearmanr(p1, p2).statistic</span>
+<span class="ln">d1, d2 = pd.qcut(p1, 10, labels=False), pd.qcut(p2, 10, labels=False)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def psi(a, b, bordes):</span>
+<span class="ln">    pa = np.histogram(a, bordes)[0] / len(a) + 1e-6</span>
+<span class="ln">    pb = np.histogram(b, bordes)[0] / len(b) + 1e-6</span>
+<span class="ln">    return float(np.sum((pb - pa) * np.log(pb / pa)))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">bordes = np.r_[-1, np.quantile(p1, np.linspace(0.1, 0.9, 9)), 101]</span>
+<span class="ln">print(f"\nEstabilidad: correlación de rangos entre semestres {rho:.3f}; "</span>
+<span class="ln">      f"{np.mean(np.abs(d1 - d2) &lt;= 1):.0%} queda a un decil o menos; PSI {psi(p1, p2, bordes):.3f}")</span>
+<span class="ln">s2 = sem[sem.semana &gt;= 26].copy()</span>
+<span class="ln">s2["frenadas"] = rng.binomial(s2.frenadas * 2, 0.625)               # versión nueva de la app: cuenta 25 % más</span>
+<span class="ln">p2b = puntaje(agregar(s2))</span>
+<span class="ln">print(f"Puntaje medio: semestre 1 {p1.mean():.1f}, semestre 2 {p2.mean():.1f}")</span>
+<span class="ln">print(f"Si una versión nueva de la app cuenta 25 % más frenadas: puntaje medio {p2b.mean():.1f}, "</span>
+<span class="ln">      f"PSI {psi(p1, p2b, bordes):.3f}")</span>
+<span class="ln"></span>
+<span class="ln"># 7. ¿Cuántas semanas hacen falta? Y encoger las tasas de quien maneja poco</span>
+<span class="ln">print("\nSemanas  correlación con el puntaje de 26 semanas · error de frenadas/100 km (crudo / encogido)")</span>
+<span class="ln">for k in [1, 2, 4, 8, 13]:</span>
+<span class="ln">    parte = sem[sem.semana &lt; k]</span>
+<span class="ln">    r = spearmanr(puntaje(agregar(parte)), p1).statistic</span>
+<span class="ln">    g = parte.groupby("conductor").sum()</span>
+<span class="ln">    base = g.frenadas.sum() / g.km.sum()</span>
+<span class="ln">    cruda = 100 * g.frenadas / g.km</span>
+<span class="ln">    encogida = 100 * (g.frenadas + CREDIB_KM * base) / (g.km + CREDIB_KM)</span>
+<span class="ln">    e0, e1 = np.mean((cruda - frenadas_100) ** 2), np.mean((encogida - frenadas_100) ** 2)</span>
+<span class="ln">    print(f"{k:6}   {r:.3f} · {e0:.2f} / {e1:.2f}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 140 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><div class="cmd-l"><code>python puntaje_conductores.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 puntaje_conductores.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> las 520.000 semanas se vuelven 10.000 filas. Los coeficientes más grandes son los de los kilómetros (0,272) y las frenadas (0,271), seguidos por la noche (0,177) y el exceso de velocidad (0,165). En los 5.000 conductores de prueba, la frecuencia de siniestros del semestre siguiente sube del 0,6 % en el mejor decil al 12,0 % en el peor, aunque no de manera perfecta (el decil 8 baja a 3,8 %: con unos 20 siniestros por decil, el azar se nota). El Gini del puntaje es 0,365, frente a 0,163 de los kilómetros solos, 0,014 al azar y 0,414 del riesgo real que en la vida nunca se conoce. Entre los dos semestres, la correlación de rangos es 0,978 y el PSI, 0,000. Con una sola semana de datos, el puntaje se parece al de 26 semanas solo con 0,778 de correlación; con 4, 0,942. Y encoger la tasa de frenadas hacia la cartera reduce su error a la mitad con una semana (de 3,23 a 1,49). Las cifras pueden cambiar en el tercer decimal con otra versión de NumPy.</p></div><div class="prose"><p>¿Cuántas semanas hacen falta? La última tabla de la práctica responde con la simulación: con una semana, el puntaje se parece al definitivo solo con 0,778 de correlación de rangos; con cuatro, 0,942; con ocho, 0,975. Por eso muchas apps no muestran un puntaje hasta que el conductor junta varias semanas o unos cientos de kilómetros, y por eso el descuento se calcula al renovar, no cada día.</p></div></section>
+<section><h2>Validar contra siniestros: frecuencia por grupo de puntaje, curva de concentración y estabilidad en el tiempo</h2><div class="analogia"><b>Imagínalo así</b><p>Un pronóstico del tiempo no se juzga por lo bonito del mapa, sino por si llovió los días que dijo que llovería. Un puntaje de manejo se juzga igual: por si chocaron más los que tenían peor puntaje, en un periodo que el puntaje no vio.</p></div><div class="prose"><p>Un puntaje que nadie contrastó con siniestros es una opinión con decimales. La validación tiene tres pruebas, y las tres se hacen con conductores que no entrenaron el modelo y con siniestros <b>posteriores</b> al periodo en que se midió el manejo: el puntaje del semestre 1 contra los choques del semestre 2. Es la partición en el tiempo del capítulo 04.</p><p><b>1. Frecuencia por grupo de puntaje.</b> Se ordenan los conductores por puntaje, se parten en diez grupos del mismo tamaño (<b>deciles</b>, <i>deciles</i>) y se calcula la <b>frecuencia de siniestros</b> (<i>claim frequency</i>) de cada uno: siniestros sobre conductores. Si el puntaje sirve, la frecuencia sube de grupo en grupo. En la práctica sube del 0,6 % al 12,0 %, veinte veces, con un tropiezo en el decil 8. Con 500 conductores y 20 siniestros por grupo, una diferencia de cinco choques es ruido: por eso la tabla se mira entera, no grupo por grupo.</p><p><b>2. Curva de concentración y Gini.</b> Se ordenan los conductores del más riesgoso al menos riesgoso y se dibuja, para cada parte de la cartera, qué parte de los siniestros acumula. Es la <b>curva de Lorenz</b> (<i>Lorenz curve</i>) de los economistas, que mide cómo se concentra el ingreso, usada aquí para los choques. Si el puntaje no sabe nada, la curva es la diagonal: el 20 % de los conductores tiene el 20 % de los siniestros. Si sabe, la curva sube rápido: en la práctica, el 20 % con peor puntaje concentra el 43 %. El <b>índice de Gini</b> (<i>Gini index</i>) resume la curva en un número: el doble del área entre la curva y la diagonal, de 0 (no ordena nada) a 1 (todos los choques en los primeros). No es el Gini de impureza de los árboles del capítulo 07, aunque lleve el mismo apellido; es pariente del AUC del capítulo 05: cuando los siniestros son raros, como aquí, queda cerca de <span class="math">2 \times \text{AUC} - 1</span>.</p></div><figure class="fig fig-comparacion" id="15-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="Las tres pruebas del puntaje con las cifras de la práctica. Primero, la frecuencia de siniestros del semestre 2 en cada decil del puntaje del semestre 1: 0,6, 1,2, 2,8, 3,0, 4,0, 4,2, 5,4, 3,8, 7,2 y 12,0 por ciento, del mejor al peor. Segundo, las curvas de concentración: el puntaje completo, con Gini 0,365, donde el 20 por ciento peor concentra el 43 por ciento de los siniestros; los kilómetros solos, con 0,163; el riesgo real oculto, con 0,414; y la diagonal del azar. Tercero, la estabilidad: correlación de rangos de 0,978 entre semestres, 96 por ciento a un decil o menos, PSI de 0,000, y PSI de 0,041 si una versión nueva de la app cuenta 25 por ciento más frenadas">
+<text x="16" y="24" class="t t-b">Las tres pruebas del puntaje (5.000 conductores de prueba)</text><text x="16" y="52" class="t t-xs t-b t-m">1 · FRECUENCIA POR DECIL</text><path d="M44 300H296" class="ln" style="stroke-opacity:.35"/><text x="40" y="304" class="t t-xs t-m" text-anchor="end">0 %</text><path d="M44 232H296" class="ln" style="stroke-opacity:.35"/><text x="40" y="236" class="t t-xs t-m" text-anchor="end">4 %</text><path d="M44 165H296" class="ln" style="stroke-opacity:.35"/><text x="40" y="169" class="t t-xs t-m" text-anchor="end">8 %</text><path d="M44 97H296" class="ln" style="stroke-opacity:.35"/><text x="40" y="101" class="t t-xs t-m" text-anchor="end">12 %</text><rect x="48.0" y="289.8" width="19" height="10.2" rx="2" class="c-red"/><text x="57.5" y="316" class="t t-xs t-m" text-anchor="middle">1</text><rect x="72.5" y="279.7" width="19" height="20.3" rx="2" class="c-red"/><text x="82.0" y="316" class="t t-xs t-m" text-anchor="middle">2</text><rect x="97.0" y="252.6" width="19" height="47.4" rx="2" class="c-red"/><text x="106.5" y="316" class="t t-xs t-m" text-anchor="middle">3</text><rect x="121.5" y="249.2" width="19" height="50.8" rx="2" class="c-red"/><text x="131.0" y="316" class="t t-xs t-m" text-anchor="middle">4</text><rect x="146.0" y="232.3" width="19" height="67.7" rx="2" class="c-red"/><text x="155.5" y="316" class="t t-xs t-m" text-anchor="middle">5</text><rect x="170.5" y="228.9" width="19" height="71.1" rx="2" class="c-apl"/><text x="180.0" y="316" class="t t-xs t-m" text-anchor="middle">6</text><rect x="195.0" y="208.6" width="19" height="91.4" rx="2" class="c-apl"/><text x="204.5" y="316" class="t t-xs t-m" text-anchor="middle">7</text><rect x="219.5" y="235.7" width="19" height="64.3" rx="2" class="c-apl"/><text x="229.0" y="316" class="t t-xs t-m" text-anchor="middle">8</text><rect x="244.0" y="178.2" width="19" height="121.8" rx="2" class="c-apl"/><text x="253.5" y="316" class="t t-xs t-m" text-anchor="middle">9</text><rect x="268.5" y="96.9" width="19" height="203.1" rx="2" class="c-apl"/><text x="278.0" y="316" class="t t-xs t-m" text-anchor="middle">10</text><text x="57" y="285" class="t t-xs t-b" text-anchor="middle">0,6</text><text x="277" y="92" class="t t-xs t-b" text-anchor="middle">12,0</text><text x="229.0" y="231" class="t t-xs k-warm" text-anchor="middle">3,8</text><text x="170" y="334" class="t t-xs t-m" text-anchor="middle">DECIL DEL PUNTAJE DEL SEMESTRE 1</text><text x="170" y="350" class="t t-xs t-m" text-anchor="middle">(1 = MEJOR) · SINIESTROS DEL SEMESTRE 2</text><text x="340" y="52" class="t t-xs t-b t-m">2 · CURVA DE CONCENTRACIÓN</text><path d="M370 80V300M370 300H590" class="ln" style="stroke-opacity:.35"/><text x="370" y="316" class="t t-xs t-m" text-anchor="middle">0 %</text><text x="364" y="304" class="t t-xs t-m" text-anchor="end">0 %</text><path d="M480 80V300M370 190H590" class="ln" style="stroke-opacity:.35"/><text x="480" y="316" class="t t-xs t-m" text-anchor="middle">50 %</text><text x="364" y="194" class="t t-xs t-m" text-anchor="end">50 %</text><path d="M590 80V300M370 80H590" class="ln" style="stroke-opacity:.35"/><text x="590" y="316" class="t t-xs t-m" text-anchor="middle">100 %</text><text x="364" y="84" class="t t-xs t-m" text-anchor="end">100 %</text><path d="M370 300L590 80" class="ln ln-d"/><polyline points="370.0,300.0 381.0,263.3 392.0,236.2 403.0,219.3 414.0,202.5 425.0,187.6 436.0,173.5 447.0,162.7 458.0,148.6 469.0,136.8 480.0,125.8 491.0,116.7 502.0,110.8 513.0,102.0 524.0,91.9 535.0,89.0 546.0,87.0 557.0,85.1 568.0,84.0 579.0,82.0 590.0,80.0" style="fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 3"/><polyline points="370.0,300.0 381.0,279.1 392.0,264.1 403.0,252.3 414.0,238.2 425.0,216.4 436.0,206.5 447.0,196.4 458.0,189.6 469.0,180.5 480.0,170.6 491.0,156.6 502.0,144.7 513.0,134.8 524.0,123.8 535.0,114.8 546.0,107.9 557.0,99.8 568.0,95.0 579.0,83.1 590.0,80.0" style="fill:none;stroke:var(--c-fis);stroke-width:2"/><polyline points="370.0,300.0 381.0,266.1 392.0,240.4 403.0,221.5 414.0,204.5 425.0,191.5 436.0,185.6 447.0,171.5 458.0,158.5 469.0,145.8 480.0,137.6 491.0,131.7 502.0,117.8 513.0,109.9 524.0,102.9 535.0,97.8 546.0,89.0 557.0,85.1 568.0,83.1 579.0,81.1 590.0,80.0" style="fill:none;stroke:var(--c-red);stroke-width:2.6"/><circle cx="414.0" cy="204.5" r="4" style="fill:var(--warm)"/><text x="376" y="184" class="t t-xs k-warm">20 % → 43 %</text><text x="480" y="334" class="t t-xs t-m" text-anchor="middle">CONDUCTORES, DEL PEOR PUNTAJE AL MEJOR</text><path d="M370 362H392" style="stroke:var(--c-red);stroke-width:2.6"/><text x="398" y="366" class="t t-xs">PUNTAJE COMPLETO</text><text x="590" y="366" class="t t-xs t-mono" text-anchor="end">GINI 0,365</text><path d="M370 378H392" style="stroke:var(--c-fis);stroke-width:2"/><text x="398" y="382" class="t t-xs">SOLO KILÓMETROS</text><text x="590" y="382" class="t t-xs t-mono" text-anchor="end">GINI 0,163</text><path d="M370 394H392" style="stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 3"/><text x="398" y="398" class="t t-xs">RIESGO REAL</text><text x="590" y="398" class="t t-xs t-mono" text-anchor="end">GINI 0,414</text><path d="M370 410H392" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:6 4"/><text x="398" y="414" class="t t-xs">AL AZAR</text><text x="590" y="414" class="t t-xs t-mono" text-anchor="end">GINI 0,014</text><text x="640" y="52" class="t t-xs t-b t-m">3 · ESTABILIDAD ENTRE SEMESTRES</text><rect x="640" y="66" width="248" height="64" rx="8" class="c-enl"/><text x="652" y="96" class="t t-b k-enl" style="font-size:18px">0,978</text><text x="728" y="90" class="t t-xs">CORRELACIÓN DE RANGOS</text><text x="728" y="106" class="t t-xs t-m">ENTRE SEMESTRES</text><rect x="640" y="138" width="248" height="64" rx="8" class="c-enl"/><text x="652" y="168" class="t t-b k-enl" style="font-size:18px">96 %</text><text x="728" y="162" class="t t-xs">QUEDA A UN DECIL</text><text x="728" y="178" class="t t-xs t-m">O MENOS DEL SUYO</text><rect x="640" y="210" width="248" height="64" rx="8" class="c-enl"/><text x="652" y="240" class="t t-b k-enl" style="font-size:18px">0,000</text><text x="728" y="234" class="t t-xs">PSI ENTRE SEMESTRES</text><text x="728" y="250" class="t t-xs t-m">MENOS DE 0,1: ESTABLE</text><rect x="640" y="282" width="248" height="64" rx="8" class="c-fis"/><text x="652" y="312" class="t t-b k-fis" style="font-size:18px">0,041</text><text x="728" y="306" class="t t-xs">PSI CON LA APP NUEVA</text><text x="728" y="322" class="t t-xs t-m">(+25 % DE FRENADAS)</text><text x="728" y="338" class="t t-xs t-m">MEDIA: 75,3 → 72,1</text>
+</svg></div><figcaption><b>Las tres pruebas del puntaje, con las cifras de la práctica.</b> A la izquierda, la frecuencia de siniestros del semestre 2 en cada decil del puntaje del semestre 1, del mejor (0,6 %) al peor (12,0 %), con el tropiezo del decil 8. Al centro, las curvas de concentración: la diagonal del azar, los kilómetros solos (Gini 0,163), el puntaje completo (0,365) y el riesgo real oculto (0,414). A la derecha, la estabilidad: correlación de rangos entre semestres, la parte de los conductores que queda a un decil o menos de donde estaba, y el PSI con y sin el cambio de versión de la app.</figcaption></figure><div class="prose"><p>El Gini se lee por comparación, nunca solo. El puntaje completo (0,365) le gana con holgura a los kilómetros solos (0,163), que es lo que haría un seguro de pago por uso, y queda cerca del riesgo real (0,414), el techo que la simulación permite ver y la vida nunca. Que no llegue al techo es inevitable: parte del riesgo está en cosas que el teléfono no mide.</p><p><b>3. Estabilidad en el tiempo.</b> Un conductor no cambia de estilo cada semestre, así que su puntaje tampoco debería. Se miden dos cosas. La primera, si cada persona queda en un lugar parecido: en la práctica, la correlación de rangos entre semestres es 0,978 y el 96 % queda a un decil o menos. La segunda, si la distribución de la cartera se movió, con el <b>índice de estabilidad poblacional</b> (PSI, <i>Population Stability Index</i>): se parte el puntaje del primer periodo en diez tramos y se compara qué parte de los conductores cae en cada tramo en el segundo. Por convención del mercado, menos de 0,1 se lee como estable y más de 0,25 como un cambio que hay que investigar.</p><p>La distribución también se mueve por razones que nada tienen que ver con el manejo. En la práctica, una versión nueva de la app que cuenta un 25 % más de frenadas baja el puntaje medio de 75,3 a 72,1, pero el PSI apenas llega a 0,041. El índice no lo marca como alarma; la serie del puntaje medio semana a semana, sí. Por eso la vigilancia mira las dos cosas, y por eso cada cambio de versión del detector se anota junto a los datos.</p></div><div class="lab" id="15-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Del puntaje al siniestro: agrupa a mil conductores simulados por puntaje y mira si la frecuencia de siniestros sube de grupo en grupo</h3></div><p class="hint">Mil conductores simulados con un año de siniestros. Elige con qué se ordenan (el puntaje completo, solo los kilómetros, solo las frenadas o al azar), en cuántos grupos se parten y cuántos meses de siniestros se observan. Mira las barras de frecuencia, la curva de concentración y el Gini. Con mil conductores hay muchos menos siniestros que en la práctica: fíjate cuánto se mueven las barras.</p><style>
+[id="15-lab-3"] .c15l3-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="15-lab-3"] canvas{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+[id="15-lab-3"] .c15l3-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+[id="15-lab-3"] .c15l3-par>div{display:grid;gap:4px;min-width:0}
+</style>
+<div class="btns" id="c15l3-ord" role="group" aria-label="Con qué se ordena a los conductores">
+  <span class="c15l3-rot">Ordenar por</span>
+  <button type="button" data-o="pun" aria-pressed="true">Puntaje completo</button>
+  <button type="button" data-o="km" aria-pressed="false">Solo kilómetros</button>
+  <button type="button" data-o="fre" aria-pressed="false">Solo frenadas</button>
+  <button type="button" data-o="azar" aria-pressed="false">Al azar</button>
+  <button type="button" data-o="real" aria-pressed="false">Riesgo real (oculto)</button>
+</div>
+<div class="ctls">
+  <label class="ctl">Grupos de puntaje <output id="c15l3-g-o"></output>
+    <input id="c15l3-g" type="range" min="3" max="10" step="1" value="10"></label>
+  <label class="ctl">Meses de siniestros observados <output id="c15l3-m-o"></output>
+    <input id="c15l3-m" type="range" min="6" max="48" step="6" value="12"></label>
+</div>
+<div class="btns"><button type="button" id="c15l3-otra">Otro año de siniestros (otra semilla)</button></div>
+<div class="c15l3-par">
+  <div><span class="c15l3-rot">Frecuencia anual de siniestros por grupo, del mejor al peor puntaje</span>
+    <canvas id="c15l3-bar" role="img" aria-label="Barras con la frecuencia anual de siniestros de cada grupo de conductores, ordenados del mejor al peor puntaje, con una línea punteada en la frecuencia media de la cartera"></canvas></div>
+  <div><span class="c15l3-rot">Curva de concentración</span>
+    <canvas id="c15l3-lor" role="img" aria-label="Curva de concentración: la parte acumulada de los siniestros contra la parte acumulada de los conductores ordenados del más riesgoso al menos riesgoso, con la diagonal del azar"></canvas></div>
+</div>
+<div class="readout texto" id="c15l3-out" aria-live="polite"></div></div><div class="ml"><b>En la práctica</b><p><b>Lo que Tobías le llevó al comité.</b> El comité de producto quería saber si el descuento de la app estaba bien dado. Tobías llevó una página con tres gráficos: la frecuencia por decil, la curva de concentración contra la de los kilómetros solos y la estabilidad entre semestres. Y llevó dos advertencias. La primera: los conductores que instalan la app no son una muestra al azar de la cartera, porque se apuntan los que creen que manejan bien, así que la frecuencia baja del grupo con app no prueba que la app los haga manejar mejor; para eso haría falta un experimento. La segunda: el detector de frenadas es parte del modelo, y una versión nueva de la app puede mover los puntajes sin que nadie maneje distinto. El comité pidió que cada cambio de versión pase por la misma validación antes de publicarse, igual que un modelo nuevo.</p></div><div class="caso"><b>Un caso real</b><p>En 2019, Montserrat Guillén, Jens Perch Nielsen, Mercedes Ayuso y Ana M. Pérez-Marín publicaron en <i>Risk Analysis</i> un estudio con datos de telemática de asegurados de un seguro de pago por uso. Con un modelo de Poisson inflado en ceros, que usa la distancia recorrida en el año como exposición, encontraron que el exceso de velocidad y el manejo urbano aumentan el número esperado de siniestros. Es la misma estructura de este capítulo: kilómetros como exposición, características del manejo como variables y siniestros reales como respuesta.</p></div><div class="prose"><p>El uso del puntaje en el precio, del descuento a la tarifa por kilómetro, es tema de <a href="https://aaramirez.github.io/tarificacion-y-suscripcion/temario.html" target="_blank" rel="noopener">Tarificación y suscripción</a> (capítulo 10, «Geografía, telemática y clima»). La telemática dentro del trabajo actuarial, con los seguros paramétricos y los sensores de casas, está en <a href="https://aaramirez.github.io/actuaria/temario.html" target="_blank" rel="noopener">Ciencia de datos actuariales</a> (capítulo 17, «Telemática, IoT y seguros paramétricos»), y lo que el seguro de auto es por dentro, en <a href="https://aaramirez.github.io/seguros/temario.html" target="_blank" rel="noopener">Cómo funciona una aseguradora</a>. Qué se puede medir, qué se guarda y con qué consentimiento es <a href="https://aaramirez.github.io/proteccion-de-datos/temario.html" target="_blank" rel="noopener">Protección de datos</a>. La teoría de los filtros, de la media móvil a la función de transferencia, está en <a href="https://aaramirez.github.io/mate-series-de-tiempo/temario.html" target="_blank" rel="noopener">Series de tiempo</a>; los sensores por dentro, en <a href="https://aaramirez.github.io/sistemas-embebidos/temario.html" target="_blank" rel="noopener">Sistemas embebidos</a>; y vigilar un puntaje en producción, semana a semana, es <a href="https://aaramirez.github.io/mlops/temario.html" target="_blank" rel="noopener">IA en producción (MLOps)</a>.</p></div><figure class="fig fig-arquitectura" id="15-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Dónde vive cada paso de la telemática. En el teléfono del conductor, la app con el SDK de telemática lee los sensores, detecta el viaje y lo sube comprimido por HTTPS. En la plataforma de telemática en la nube, se reciben los viajes, se limpian, se ajustan al mapa, se detectan los eventos y se calculan las características. En los sistemas de la aseguradora, el almacén de datos junta viajes, pólizas y siniestros, el modelo calcula el puntaje y el motor de tarificación aplica el descuento al renovar. Una flecha de validación lleva los siniestros de vuelta al modelo">
+<defs>
+<marker id="c15d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="c15d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="12" y="12" width="250" height="330" rx="12" class="d-casa"/>
+<text x="26" y="36" class="t t-xs t-b k-casa">EL TELÉFONO DEL CONDUCTOR</text>
+<rect x="282" y="12" width="290" height="330" rx="12" class="d-inet"/>
+<text x="296" y="36" class="t t-xs t-b k-inet">PLATAFORMA DE TELEMÁTICA (NUBE)</text>
+<rect x="592" y="12" width="296" height="330" rx="12" class="d-sis"/>
+<text x="606" y="36" class="t t-xs t-b k-sis">SISTEMAS DE SEGUROS EJEMPLO</text>
+<rect x="28" y="54" width="218" height="58" rx="8" class="caja"/>
+<text x="40" y="76" class="t t-s t-b">Sensores</text>
+<text x="40" y="96" class="t t-s">acelerómetro, giroscopio, GPS</text>
+<path d="M137 112V130" class="ln" marker-end="url(#c15d5-m)"/>
+<rect x="28" y="134" width="218" height="76" rx="8" class="caja"/>
+<text x="40" y="156" class="t t-s t-b">App con SDK de telemática</text>
+<text x="40" y="176" class="t t-s">detecta el viaje, guarda</text>
+<text x="40" y="194" class="t t-s">la señal, pide permisos</text>
+<path d="M137 210V228" class="ln" marker-end="url(#c15d5-m)"/>
+<rect x="28" y="232" width="218" height="58" rx="8" class="caja"/>
+<text x="40" y="254" class="t t-s t-b">Subida</text>
+<text x="40" y="274" class="t t-s">viaje comprimido, por HTTPS</text>
+<text x="28" y="316" class="t t-xs t-m">SECCIONES 1 Y 3</text>
+<path d="M246 261H306" class="ln" style="stroke-width:1.6" marker-end="url(#c15d5-m)"/>
+<rect x="310" y="54" width="246" height="58" rx="8" class="caja"/>
+<text x="322" y="76" class="t t-s t-b">Ingesta</text>
+<text x="322" y="96" class="t t-s">recibe y ordena los viajes</text>
+<path d="M433 112V130" class="ln" marker-end="url(#c15d5-m)"/>
+<rect x="310" y="134" width="246" height="76" rx="8" class="caja"/>
+<text x="322" y="156" class="t t-s t-b">Limpieza y mapa</text>
+<text x="322" y="176" class="t t-s">saltos, filtros, orientación,</text>
+<text x="322" y="194" class="t t-s">ajuste al mapa, conductor</text>
+<path d="M433 210V228" class="ln" marker-end="url(#c15d5-m)"/>
+<rect x="310" y="232" width="246" height="58" rx="8" class="caja"/>
+<text x="322" y="254" class="t t-s t-b">Eventos y características</text>
+<text x="322" y="274" class="t t-s">frenadas, curvas, velocidad</text>
+<text x="310" y="316" class="t t-xs t-m">SECCIONES 2 A 4</text>
+<path d="M556 261H616" class="ln" style="stroke-width:1.6" marker-end="url(#c15d5-m)"/>
+<rect x="620" y="232" width="252" height="58" rx="8" class="caja"/>
+<text x="632" y="254" class="t t-s t-b">Almacén de datos</text>
+<text x="632" y="274" class="t t-s">viajes + pólizas + siniestros</text>
+<path d="M746 232V214" class="ln" marker-end="url(#c15d5-m)"/>
+<rect x="620" y="134" width="252" height="76" rx="8" class="caja" style="stroke:var(--accent);stroke-width:1.6"/>
+<text x="632" y="156" class="t t-s t-b">Modelo del puntaje</text>
+<text x="632" y="176" class="t t-s">agrega por conductor,</text>
+<text x="632" y="194" class="t t-s">Poisson → 0 a 100</text>
+<path d="M746 134V116" class="ln" marker-end="url(#c15d5-m)"/>
+<rect x="620" y="54" width="252" height="58" rx="8" class="caja"/>
+<text x="632" y="76" class="t t-s t-b">Motor de tarificación</text>
+<text x="632" y="96" class="t t-s">descuento al renovar</text>
+<text x="620" y="316" class="t t-xs t-m">SECCIONES 5 Y 6</text>
+<path d="M872 270C900 270 900 172 876 172" class="ln" style="stroke:var(--warm);stroke-width:1.6;fill:none" marker-end="url(#c15d5-w)"/>
+<text x="450" y="372" class="t t-s k-warm" text-anchor="middle">validación: los siniestros del periodo siguiente vuelven al modelo del puntaje</text>
+<text x="450" y="390" class="t t-xs t-m" text-anchor="middle">LAS PLATAFORMAS COMERCIALES REPARTEN ESTOS PASOS DE DISTINTAS MANERAS; ES UN ESQUEMA, NO UN PRODUCTO</text>
+</svg></div><figcaption><b>Dónde vive cada paso.</b> En la franja de la izquierda, el teléfono del conductor con la app: el SDK de telemática lee los sensores, detecta el viaje y lo sube comprimido por HTTPS cuando hay Wi-Fi. En la franja central, la plataforma de telemática en la nube: recibe los viajes, los limpia, los ajusta al mapa, detecta los eventos y calcula las características. En la franja de la derecha, los sistemas de la aseguradora: el almacén de datos donde se juntan viajes, pólizas y siniestros, el modelo que calcula el puntaje y el motor de tarificación que aplica el descuento al renovar. A la derecha, la flecha roja de la validación: los siniestros vuelven al modelo.</figcaption></figure></section>
+<section><h2>La idea clave</h2><div class="prose"><p>La señal de un sensor no es un dato listo: es una mezcla de lo que pasó y de todo lo demás. El acelerómetro mide la gravedad y los baches junto con las frenadas, el GPS salta y el teléfono va inclinado. Primero se limpia: se descartan los saltos imposibles, se filtra para quedarse con lo lento (media móvil o paso bajo) y se resta la inclinación. Después se corta en viajes con una regla de tiempo de parada que se fija una vez y se usa siempre, y se decide quién manejaba. Cada viaje se resume en pocas características con sentido físico; las semanas se suman antes de dividir y las tasas de quien maneja poco se encogen hacia la cartera. Y el puntaje se valida como cualquier modelo, con conductores y siniestros que no vio: la frecuencia debe subir de grupo en grupo, la curva de concentración debe despegarse de la diagonal y de los kilómetros solos, y el puntaje debe ser estable mientras nadie cambie su forma de manejar.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué una media móvil de 1 s borra un bache y conserva una frenada?</summary><p>Porque el bache dura unas décimas de segundo y sube y baja: al promediarlo con las muestras vecinas casi se anula. La frenada dura uno o dos segundos en la misma dirección, así que el promedio la conserva.</p></details><details><summary>Un teléfono inclinado 12° hacia adelante, ¿cómo afecta a la cuenta de frenadas y cómo se corrige?</summary><p>Agrega unos 2 m/s² constantes en el eje «adelante», y una frenada de −4 m/s² se lee como −2 m/s², por debajo del umbral. Se corrige restando lo que el teléfono mide en las paradas, o con la aceleración lineal y la rotación a los ejes del auto.</p></details><details><summary>Con un corte de 1 minuto, un tramo de 4 km con una frenada da 25 frenadas cada 100 km. ¿Qué cambia con un corte de 5 minutos y qué enseña?</summary><p>Ese tramo queda dentro de un viaje de casi 16 km con dos frenadas, y la tasa baja a 12,7. Enseña que la regla de corte cambia las características: hay que fijarla y usarla igual para todos.</p></details><details><summary>¿Por qué la tasa de frenadas de un conductor se calcula sumando frenadas y kilómetros antes de dividir?</summary><p>Porque el promedio de las tasas de cada viaje le da el mismo peso a un viaje de 600 m que a uno de 40 km, y los viajes cortos tienen tasas extremas por azar.</p></details><details><summary>Un puntaje tiene Gini 0,36 y los kilómetros solos, 0,16. ¿Qué significa cada número?</summary><p>Ordenando por el puntaje, los siniestros se concentran mucho más en los primeros conductores que ordenando solo por kilómetros. El Gini es el doble del área entre la curva de concentración y la diagonal: 0 si no ordena nada.</p></details><details><summary>¿Por qué el puntaje del semestre 1 se valida con los siniestros del semestre 2 y en conductores que no entrenaron el modelo?</summary><p>Para medir lo que se va a usar: predecir siniestros futuros de conductores nuevos. Validar con los mismos conductores y el mismo periodo infla el resultado, como cualquier fuga.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué dice el teorema de muestreo de Nyquist y Shannon, y qué frecuencia mínima haría falta para no perder un bache que dura 0,1 s?<small>Pista: busca «Nyquist frequency aliasing».</small></li><li>¿Cómo funciona un filtro de Kalman y por qué se usa para fusionar el GPS con el acelerómetro?<small>Pista: busca «Kalman filter GPS IMU sensor fusion».</small></li><li>¿Cómo mide un receptor GPS la velocidad con el efecto Doppler, sin restar posiciones?</li><li>¿Qué son los cuaterniones y por qué se prefieren a los ángulos de Euler para describir la orientación de un teléfono?<small>Pista: busca «gimbal lock».</small></li><li>¿Qué es la selección adversa y cómo afecta a un seguro donde los clientes eligen si instalan la app de manejo?<small>Pista: busca «adverse selection usage-based insurance».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://developer.android.com/develop/sensors-and-location/sensors/sensors_motion" target="_blank" rel="noopener">Android: Motion sensors <small>acelerómetro, giroscopio, gravedad y aceleración lineal, en inglés</small></a><a class="vid" href="https://developer.apple.com/documentation/coremotion" target="_blank" rel="noopener">Apple: Core Motion <small>el marco de iOS para los sensores de movimiento, en inglés</small></a><a class="vid" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.butter.html" target="_blank" rel="noopener">SciPy: <code>scipy.signal.butter</code> <small>cómo se diseña el filtro paso bajo de la práctica, en inglés</small></a><a class="vid" href="https://archive.gps.gov/systems/gps/performance/accuracy/" target="_blank" rel="noopener">GPS Accuracy <small>la precisión del GPS y de los teléfonos, del gobierno de Estados Unidos (archivo), en inglés</small></a><a class="vid" href="https://openaccess.city.ac.uk/id/eprint/20226/" target="_blank" rel="noopener">The use of telematics devices to improve automobile insurance rates <small>el artículo de Guillén, Nielsen, Ayuso y Pérez-Marín (2019), versión aceptada de acceso abierto, en inglés</small></a><a class="vid" href="https://doi.org/10.1007/s13385-017-0149-z" target="_blank" rel="noopener">Covariate selection from telematics car driving data <small>el artículo de Wüthrich (2017) con los mapas de velocidad y aceleración, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="15-lab-1"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d=0)=>{const s=Math.abs(n).toFixed(d).split('.');return (n<0?'−':'')+s.join(',');};
+  /* ---- señal simulada (semilla 15): 4 minutos a 10 Hz ---- */
+  function rnd(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  const HZ=10,INC=2.0;
+  function simular(){
+    const r=rnd(15),gau=()=>{let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+    /* fases: [objetivo km/h, segundos que mantiene, aceleración m/s², ¿frenada brusca?] */
+    const F=[[0,6,2],[45,14,1.6],[50,12,1.5],[20,3,4.0,1],[50,16,1.5],[0,14,2.0],[55,20,1.4],[15,3,4.0,1],[45,18,1.5],[0,10,2.0],[35,12,1.6],
+             [40,16,1.5],[18,2,4.0,1],[45,20,1.5],[0,12,2.0]];
+    let v=0;const vel=[],ar=[],real=[];
+    F.forEach(([obj,man,ac,br])=>{obj/=3.6;const ini=vel.length;
+      while(Math.abs(v-obj)>1e-6){const p=Math.max(-ac/HZ,Math.min(ac/HZ,obj-v));ar.push(p*HZ);v+=p;vel.push(v);}
+      if(br)real.push([ini,vel.length]);
+      for(let i=0;i<man*HZ;i++){const a=obj===0?0:gau()*0.15;v=obj?Math.max(v+a/HZ,0):0;ar.push(a);vel.push(v);}});
+    const med=ar.map((a,i)=>a+INC+gau()*0.5);
+    for(let i=0;i<med.length;i++){if(vel[i]>3&&r()<1/(HZ*9)){const k=0.7+0.5*r();[-6,5,-2.5].forEach((d,j)=>{if(i+j<med.length)med[i+j]+=d*k;});i+=5;}}
+    return {vel,ar,med,real,n:med.length};
+  }
+  const S=simular();
+  const quieto=S.vel.map(v=>v<0.1);
+  const desvio=S.med.reduce((s,a,i)=>quieto[i]?s+a:s,0)/quieto.filter(Boolean).length;
+  function suavizar(x,ventana){const w=Math.round(ventana*HZ);if(w<2)return x.slice();const o=new Array(x.length),h=Math.floor(w/2);
+    let pre=[0];for(let i=0;i<x.length;i++)pre.push(pre[i]+x[i]);
+    for(let i=0;i<x.length;i++){const a=Math.max(0,i-h),b=Math.min(x.length,i-h+w);o[i]=(pre[b]-pre[a])/(b-a);}return o;}
+  function eventos(x,u){const ev=[];let ult=-1e9;for(let i=0;i<x.length;i++){if(x[i]<=-u){if(i-ult>HZ)ev.push(i);ult=i;}}return ev;}
+  function contar(umbral,ventana,corrige){
+    const base=corrige?S.med.map(a=>a-desvio):S.med;const sv=suavizar(base,ventana);const ev=eventos(sv,umbral);
+    const ok=ev.map(e=>S.real.some(([a,b])=>e>=a-3*HZ&&e<=b+3*HZ));
+    const hall=S.real.filter(([a,b])=>ev.some(e=>e>=a-3*HZ&&e<=b+3*HZ)).length;
+    return {sv,ev,ok,hall,falsas:ok.filter(o=>!o).length};
+  }
+  const sU=q('#c15l1-u'),sW=q('#c15l1-w'),bI=q('#c15l1-inc');
+  let res=null;
+  const corrige=()=>bI.getAttribute('aria-pressed')==='true';
+  const dib=canvasWidget(q('#c15l1-cv'),w=>w<520?.9:.48,(ctx,w,h)=>{
+    if(!res)return;
+    ctx.clearRect(0,0,w,h);
+    const p={l:38,r:8,t:8,b:26},pw=w-p.l-p.r,hv=Math.round((h-p.t-p.b)*.22),ph=h-p.t-p.b-hv-8;
+    const T=S.n/HZ,X=i=>p.l+i/S.n*pw,Y=y=>p.t+(6-y)/14*ph,YV=v=>p.t+ph+8+hv-(v/60)*hv;
+    ctx.font='11px '+tok('--f-mono');ctx.lineWidth=1;
+    ctx.fillStyle=tok('--good-soft');S.real.forEach(([a,b])=>ctx.fillRect(X(a),p.t,X(b)-X(a),ph));
+    ctx.strokeStyle=tok('--grid');ctx.fillStyle=tok('--muted');
+    for(let y=-8;y<=6;y+=2){ctx.beginPath();ctx.moveTo(p.l,Y(y));ctx.lineTo(p.l+pw,Y(y));ctx.stroke();if(y>-8){ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(nf(y),p.l-4,Y(y));}}
+    ctx.textAlign='center';ctx.textBaseline='top';
+    for(let s=0;s<=T;s+=30){ctx.beginPath();ctx.moveTo(X(s*HZ),p.t);ctx.lineTo(X(s*HZ),p.t+ph+8+hv);ctx.stroke();ctx.fillText(s+' s',X(s*HZ),p.t+ph+8+hv+4);}
+    ctx.strokeStyle=tok('--muted');ctx.beginPath();ctx.moveTo(p.l,Y(0));ctx.lineTo(p.l+pw,Y(0));ctx.stroke();
+    const base=corrige()?S.med.map(a=>a-desvio):S.med;
+    ctx.strokeStyle=tok('--muted');ctx.globalAlpha=.45;ctx.beginPath();base.forEach((a,i)=>{const y=Y(Math.max(-8,Math.min(6,a)));i?ctx.lineTo(X(i),y):ctx.moveTo(X(i),y);});ctx.stroke();ctx.globalAlpha=1;
+    if(+sW.value>=0.2){ctx.strokeStyle=tok('--accent');ctx.lineWidth=2;ctx.beginPath();res.sv.forEach((a,i)=>{const y=Y(Math.max(-8,Math.min(6,a)));i?ctx.lineTo(X(i),y):ctx.moveTo(X(i),y);});ctx.stroke();}
+    const u=+sU.value;ctx.strokeStyle=tok('--warm');ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(p.l,Y(-u));ctx.lineTo(p.l+pw,Y(-u));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=tok('--warm');ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText('umbral −'+nf(u,1),p.l+4,Y(-u)-2);
+    res.ev.forEach((e,k)=>{const x=X(e),y=Y(-u)+12;ctx.lineWidth=2.5;
+      if(res.ok[k]){ctx.fillStyle=tok('--good');ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fill();}
+      else{ctx.strokeStyle=tok('--warm');ctx.beginPath();ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y+5);ctx.moveTo(x+5,y-5);ctx.lineTo(x-5,y+5);ctx.stroke();}});
+    ctx.strokeStyle=tok('--line');ctx.lineWidth=1;ctx.strokeRect(p.l,p.t+ph+8,pw,hv);
+    ctx.strokeStyle=tok('--d-casa');ctx.lineWidth=1.5;ctx.beginPath();S.vel.forEach((v,i)=>{const y=YV(v*3.6);i?ctx.lineTo(X(i),y):ctx.moveTo(X(i),y);});ctx.stroke();
+    ctx.fillStyle=tok('--muted');ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText('60',p.l-4,YV(60));ctx.fillText('0',p.l-4,YV(0));
+  });
+  function leer(){
+    const u=+sU.value,w=+sW.value;
+    q('#c15l1-u-o').textContent=nf(u,1)+' m/s² ('+nf(u/9.8,2)+' g)';
+    q('#c15l1-w-o').textContent=w<0.2?'sin suavizar':nf(w,1)+' s ('+Math.round(w*HZ)+' muestras)';
+    res=contar(u,w<0.2?0:w,corrige());
+    dib();
+    const perd=S.real.length-res.hall;
+    q('#c15l1-cuenta').innerHTML='<div>frenadas contadas<b>'+res.ev.length+'</b></div><div class="bien">reales encontradas<b>'+res.hall+' de '+S.real.length+'</b></div>'+
+      '<div class="'+(res.falsas?'mal':'bien')+'">baches contados como frenada<b>'+res.falsas+'</b></div><div class="'+(perd?'mal':'bien')+'">frenadas perdidas<b>'+perd+'</b></div>';
+    let t='';
+    if(!corrige()&&w>=0.2&&res.hall<S.real.length)t='Sin corregir, el teléfono inclinado suma '+nf(desvio,1)+' m/s² a toda la señal: una frenada de −4 m/s² se lee cerca de −2 y no cruza el umbral. Vuelve a pulsar «Corregir la inclinación».';
+    else if(w<0.2&&res.falsas)t='Sin suavizar, cada bache baja de golpe más que una frenada y cruza el umbral. Sube la ventana: el bache dura tres muestras y se diluye en el promedio.';
+    else if(res.falsas)t='Todavía se cuelan baches o vaivenes: sube la ventana o el umbral.';
+    else if(perd&&w>=2.3)t='La ventana es tan larga que aplana la frenada más corta (1,6 s): el promedio la mezcla con la marcha normal de antes y de después.';
+    else if(perd)t='El umbral es tan exigente que deja fuera frenadas reales. Bájalo un poco.';
+    else t='<span class="ok">Las tres frenadas reales y ningún bache.</span> Prueba los bordes: ¿desde qué ventana se pierde una frenada? ¿Qué pasa con el umbral en 2?';
+    q('#c15l1-out').innerHTML='<span>'+t+'</span><span class="hint">La inclinación se mide en las paradas: con el auto quieto, todo lo que marca el eje «adelante» es gravedad. Aquí da '+nf(desvio,2)+' m/s².</span>';
+  }
+  [sU,sW].forEach(s=>s.addEventListener('input',leer));
+  bI.addEventListener('click',()=>{bI.setAttribute('aria-pressed',String(!corrige()));leer();});
+  q('#c15l1-rec').addEventListener('click',()=>{sU.value=3;sW.value=1;bI.setAttribute('aria-pressed','true');leer();});
+  leer();
+})();
+</script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="15-lab-2"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d=0)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+  function rnd(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  const r=rnd(15),gau=()=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r());};
+  /* el mismo día de la práctica: [velocidad objetivo km/h, segundos que mantiene, aceleración m/s²] */
+  const MANANA=[[45,70,1.5],[0,40,2],[50,120,1.5],[20,3,4],[50,80,1.5],[0,75,2],[60,200,1.2],[0,150,1.8],[40,90,1.5],[0,60,2],[35,60,1.5],[0,240,2],
+    [55,150,1.5],[25,3,4],[55,160,1.5],[0,50,2],[45,120,1.5],[0,1,2]];
+  const TARDE=[[50,100,1.5],[0,85,2],[65,260,1.2],[30,3,4],[60,90,1.5],[0,420,2],[45,140,1.5],[0,35,2],[50,150,1.5],[0,1,2]];
+  function tramo(F,t0){let v=0;const o=[];let t=t0;
+    F.forEach(([obj,man,ac])=>{obj/=3.6;while(Math.abs(v-obj)>1e-6){v+=Math.max(-ac,Math.min(ac,obj-v));o.push([t++,v]);}
+      for(let i=0;i<man;i++){v=obj?Math.max(v+gau()*0.05,0):0;o.push([t++,v]);}});return o;}
+  const M=tramo(MANANA,7*3600+600),T=tramo(TARDE,17*3600+1800),D=M.concat(T);   /* un dato por segundo */
+  const hora=s=>String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0');
+  /* paradas: tramos con velocidad < 3 km/h o sin datos */
+  const mov=D.map(d=>d[1]*3.6>=3);
+  const paradas=[];{let ult=null;D.forEach((d,i)=>{if(!mov[i])return;if(ult!==null&&d[0]-D[ult][0]>1)paradas.push([D[ult][0],d[0]]);ult=i;});}
+  const COL=['--c-red','--c-fis','--c-enl','--c-tra','--c-apl','--d-casa','--d-sis','--c-red','--c-fis','--c-enl','--c-tra','--c-apl'];
+  const sT=q('#c15l2-t');let viajes=[],asig=[];
+  function segmentar(min){
+    asig=new Array(D.length).fill(-1);viajes=[];let n=-1,ult=null;
+    D.forEach((d,i)=>{if(!mov[i])return;if(ult===null||d[0]-D[ult][0]>min*60){n++;viajes.push({ini:i,fin:i,km:0,vmax:0});}
+      const v=viajes[n];v.fin=i;v.km+=d[1]/1000;v.vmax=Math.max(v.vmax,d[1]*3.6);ult=i;});
+    viajes.forEach((v,k)=>{for(let i=v.ini;i<=v.fin;i++)asig[i]=k;});
+  }
+  const dib=canvasWidget(q('#c15l2-cv'),w=>w<520?.75:.36,(ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);
+    const p={l:34,r:8,t:16,b:30},hueco=46,pw=w-p.l-p.r-hueco,ph=h-p.t-p.b;
+    const nM=M.length,nT=T.length,esc=pw/(nM+nT);
+    const X=i=>i<nM?p.l+i*esc:p.l+nM*esc+hueco+(i-nM)*esc,Y=v=>p.t+ph-(Math.min(v,80)/80)*ph;
+    ctx.font='11px '+tok('--f-mono');ctx.lineWidth=1;ctx.strokeStyle=tok('--grid');ctx.fillStyle=tok('--muted');
+    for(let v=0;v<=80;v+=20){ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(w-p.r,Y(v));ctx.stroke();ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(v,p.l-4,Y(v));}
+    /* bandas de cada viaje */
+    viajes.forEach((v,k)=>{ctx.fillStyle=tok(COL[k%COL.length]);ctx.globalAlpha=.16;
+      const a=v.ini,b=v.fin;if(a<nM&&b>=nM){ctx.fillRect(X(a),p.t,X(nM-1)-X(a),ph);ctx.fillRect(X(nM),p.t,X(b)-X(nM),ph);}else ctx.fillRect(X(a),p.t,X(b)-X(a),ph);
+      ctx.globalAlpha=1;ctx.fillStyle=tok(COL[k%COL.length]);ctx.font='600 11px '+tok('--f-mono');ctx.textAlign='center';ctx.textBaseline='top';
+      ctx.fillText(k+1,(X(a)+X(Math.min(b,a<nM?nM-1:b)))/2,2);});
+    ctx.font='11px '+tok('--f-mono');
+    /* velocidad */
+    ctx.lineWidth=1.6;
+    for(const [a,b] of [[0,nM],[nM,nM+nT]]){ctx.beginPath();for(let i=a;i<b;i++){const y=Y(D[i][1]*3.6);i===a?ctx.moveTo(X(i),y):ctx.lineTo(X(i),y);}ctx.strokeStyle=tok('--ink');ctx.stroke();}
+    /* hueco de 9 horas */
+    const xh=p.l+nM*esc;ctx.fillStyle=tok('--grid');ctx.fillRect(xh+4,p.t,hueco-8,ph);ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.save();ctx.translate(xh+hueco/2,p.t+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText('9 h estacionado',0,0);ctx.restore();
+    /* paradas de 2 minutos o más dentro de cada tramo */
+    ctx.textBaseline='bottom';
+    paradas.forEach(([a,b])=>{const d=b-a;if(d<120||d>3600)return;const i=D.findIndex(x=>x[0]===a);ctx.fillStyle=tok('--warm');ctx.fillText(nf(d/60,1)+' min',X(i)+((b-a)*esc)/2,Y(0)-3);});
+    /* eje de horas */
+    ctx.fillStyle=tok('--muted');ctx.textBaseline='top';
+    [[0,'07:10'],[nM-1,hora(D[nM-1][0])],[nM,'17:30'],[nM+nT-1,hora(D[nM+nT-1][0])]].forEach(([i,t],k)=>{ctx.textAlign=k%2?'right':'left';ctx.fillText(t,X(i),p.t+ph+6);});
+  });
+  function leer(){
+    const t=+sT.value;q('#c15l2-t-o').textContent=nf(t,1)+' min';segmentar(t);dib();
+    raiz.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===t)));
+    const km=viajes.reduce((s,v)=>s+v.km,0);
+    const cortes=paradas.filter(([a,b])=>b-a>t*60).map(([a,b])=>b-a>3600?'el estacionamiento de '+nf((b-a)/3600,1)+' h':'la parada de '+nf((b-a)/60,1)+' min');
+    const sigue=paradas.filter(([a,b])=>b-a<=t*60&&b-a>=60).map(([a,b])=>nf((b-a)/60,1));
+    q('#c15l2-out').innerHTML='<span class="big">'+viajes.length+' viajes · '+nf(km/viajes.length,1)+' km por viaje en promedio</span>'+
+      '<span>Cortan: '+(cortes.length?cortes.join(' · '):'nada')+(sigue.length?'. Quedan dentro de un viaje las paradas de '+sigue.join(', ')+' min':'')+'.</span>'+
+      '<span>'+(t<=1.5?'Con un corte tan corto, un atasco o un semáforo largo parten un trayecto en dos: aparecen viajes de un kilómetro, con tasas de frenadas por 100 km extremas por puro azar.':
+        t>=8?'Con un corte largo, la parada en la panadería ya no termina el viaje: la tarde queda en un solo viaje, y una parada de verdad se pierde dentro de él.':
+        'Un corte de varios minutos separa los mandados y el estacionamiento, y deja dentro de cada viaje los semáforos y atascos.')+'</span>'+
+      '<span class="hint">Los kilómetros totales no cambian ('+nf(km,1)+' km): cambia cómo se reparten, y con eso las características de cada viaje.</span>';
+    q('#c15l2-tab').innerHTML='<table><thead><tr><th>Viaje</th><th>Inicio</th><th>Minutos</th><th>km</th><th>Vel. máx. (km/h)</th></tr></thead><tbody>'+
+      viajes.map((v,k)=>'<tr><td><span class="c15l2-sw" style="background:var('+COL[k%COL.length]+')"></span>'+(k+1)+'</td><td>'+hora(D[v.ini][0])+'</td><td>'+nf((D[v.fin][0]-D[v.ini][0])/60,1)+'</td><td>'+nf(v.km,1)+'</td><td>'+nf(v.vmax)+'</td></tr>').join('')+'</tbody></table>';
+  }
+  sT.addEventListener('input',leer);
+  raiz.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{sT.value=b.dataset.t;leer();}));
+  leer();
+})();
+</script>
+<script>
+(function(){
+  const {tok,canvasWidget}=window.Lab;
+  const raiz=document.querySelector('[id="15-lab-3"]');
+  const q=s=>raiz.querySelector(s);
+  const nf=(n,d=0)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+  function rnd(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  const r=rnd(15),gau=()=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r());};
+  const pois=(l,rr)=>{if(l>30)return Math.max(0,Math.round(l+Math.sqrt(l)*gau()));let k=0,p=1;const L=Math.exp(-l);do{k++;p*=rr();}while(p>L);return k-1;};
+  /* mil conductores simulados (semilla 15) con 26 semanas de manejo agregadas */
+  const N=1000,C=[];
+  for(let i=0;i<N;i++){
+    const z=gau(),kmSem=Math.exp(Math.log(160)+0.5*gau()),km=kmSem*26;
+    const tf=Math.exp(Math.log(3)+0.45*z+0.25*gau()),noche=Math.min(0.9,Math.exp(Math.log(0.11)+0.2*z+0.5*gau()));
+    const exceso=1/(1+Math.exp(-(-3.2+0.5*z+0.5*gau()))),tel=Math.exp(Math.log(0.8)+0.35*z+0.6*gau());
+    const fren=pois(km*tf/100,r);
+    const riesgo=Math.pow(kmSem/160,0.6)*Math.exp(0.45*z+0.15*Math.log(tel/0.8)+2*noche+0.3*gau());
+    C.push({lkm:Math.log(kmSem),lfr:Math.log(100*(fren+100*0.03)/(km+100)),noche,exceso,tel,riesgo,azar:r()});
+  }
+  const mr=C.reduce((s,c)=>s+c.riesgo,0)/N;C.forEach(c=>c.lam=0.09*c.riesgo/mr);     /* 9 % anual en promedio */
+  /* el puntaje: pesos sobre variables estandarizadas, parecidos a los de la práctica */
+  const VARS=[['lkm',0.27],['lfr',0.27],['noche',0.18],['exceso',0.17],['tel',0.06]];
+  VARS.forEach(([v])=>{const m=C.reduce((s,c)=>s+c[v],0)/N,sd=Math.sqrt(C.reduce((s,c)=>s+(c[v]-m)**2,0)/N);C.forEach(c=>c['z_'+v]=(c[v]-m)/sd);});
+  C.forEach(c=>{c.pun=VARS.reduce((s,[v,b])=>s+b*c['z_'+v],0);c.km=c.lkm;c.fre=c.lfr;c.real=c.lam;});
+  let semilla=1,orden='pun';
+  const sG=q('#c15l3-g'),sM=q('#c15l3-m');
+  let est=null;
+  function calcular(){
+    const rr=rnd(100+semilla),meses=+sM.value,g=+sG.value;
+    const sin=C.map(c=>pois(c.lam*meses/12,rr));
+    const idx=C.map((c,i)=>i).sort((a,b)=>C[b][orden]-C[a][orden]||a-b);   /* del más riesgoso al menos */
+    const tot=sin.reduce((s,x)=>s+x,0);
+    let acc=0,area=0;const curva=[[0,0]];
+    idx.forEach((i,k)=>{const prev=acc;acc+=sin[i];area+=(prev+acc)/2/tot/N;curva.push([(k+1)/N,acc/tot]);});
+    const grupos=[];for(let j=0;j<g;j++){const a=Math.round(j*N/g),b=Math.round((j+1)*N/g);let s=0;for(let k=a;k<b;k++)s+=sin[idx[k]];grupos.push({n:b-a,s,f:s/(b-a)/(meses/12)});}
+    grupos.reverse();                                                     /* del mejor al peor */
+    est={tot,gini:tot?2*area-1:0,curva,grupos,meses,top20:curva[Math.round(0.2*N)][1]};
+  }
+  const dibB=canvasWidget(q('#c15l3-bar'),w=>w<520?.8:.7,(ctx,w,h)=>{
+    if(!est)return;ctx.clearRect(0,0,w,h);
+    const p={l:44,r:8,t:10,b:30},pw=w-p.l-p.r,ph=h-p.t-p.b,G=est.grupos,ymax=Math.max(0.25,...G.map(x=>x.f))*1.1;
+    const Y=v=>p.t+ph-v/ymax*ph,bw=pw/G.length;
+    ctx.font='11px '+tok('--f-mono');ctx.strokeStyle=tok('--grid');ctx.fillStyle=tok('--muted');ctx.lineWidth=1;
+    const paso=ymax>0.4?0.1:0.05;
+    for(let v=0;v<=ymax;v+=paso){ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(p.l+pw,Y(v));ctx.stroke();ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(nf(v*100)+' %',p.l-4,Y(v));}
+    G.forEach((x,j)=>{const t=G.length>1?j/(G.length-1):0;ctx.fillStyle=tok(t<0.5?'--accent':'--warm');ctx.globalAlpha=0.35+0.6*Math.abs(t-0.5)*2;
+      ctx.fillRect(p.l+j*bw+3,Y(x.f),bw-6,Y(0)-Y(x.f));ctx.globalAlpha=1;
+      ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(j+1,p.l+(j+.5)*bw,p.t+ph+4);});
+    const media=est.tot/N/(est.meses/12);ctx.strokeStyle=tok('--ink');ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(p.l,Y(media));ctx.lineTo(p.l+pw,Y(media));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.fillText('grupo (1 = mejor puntaje)',p.l+pw/2,p.t+ph+17);
+  });
+  const dibL=canvasWidget(q('#c15l3-lor'),w=>w<520?.8:.7,(ctx,w,h)=>{
+    if(!est)return;ctx.clearRect(0,0,w,h);
+    const p={l:40,r:20,t:10,b:30},pw=w-p.l-p.r,ph=h-p.t-p.b,X=x=>p.l+x*pw,Y=y=>p.t+(1-y)*ph;
+    ctx.font='11px '+tok('--f-mono');ctx.strokeStyle=tok('--grid');ctx.fillStyle=tok('--muted');ctx.lineWidth=1;
+    for(let v=0;v<=1.001;v+=0.2){ctx.beginPath();ctx.moveTo(X(v),p.t);ctx.lineTo(X(v),p.t+ph);ctx.moveTo(p.l,Y(v));ctx.lineTo(p.l+pw,Y(v));ctx.stroke();
+      ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(nf(v*100)+'%',X(v),p.t+ph+4);ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(nf(v*100)+'%',p.l-4,Y(v));}
+    ctx.strokeStyle=tok('--muted');ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(1),Y(1));ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=tok('--accent');ctx.globalAlpha=.15;ctx.beginPath();est.curva.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.lineTo(X(1),Y(1));ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=tok('--accent');ctx.lineWidth=2;ctx.beginPath();est.curva.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.stroke();
+    ctx.fillStyle=tok('--warm');ctx.beginPath();ctx.arc(X(0.2),Y(est.top20),4.5,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('conductores, del más riesgoso al menos',p.l+pw/2,p.t+ph+17);
+  });
+  const NOM={pun:'el puntaje completo',km:'los kilómetros solos',fre:'las frenadas solas',azar:'un orden al azar',real:'el riesgo real, que en la vida no se conoce'};
+  function leer(){
+    q('#c15l3-g-o').textContent=sG.value;q('#c15l3-m-o').textContent=sM.value+' meses';
+    calcular();dibB();dibL();
+    const G=est.grupos,f0=G[0].f,f1=G[G.length-1].f;
+    const sube=G.slice(1).filter((x,j)=>x.f>=G[j].f).length;
+    const porGrupo=est.tot/G.length;
+    q('#c15l3-out').innerHTML='<span class="big">Gini '+nf(est.gini,3)+' · el 20 % más riesgoso tiene el '+nf(est.top20*100)+' % de los siniestros</span>'+
+      '<span>Ordenando por '+NOM[orden]+': '+est.tot+' siniestros en '+est.meses+' meses, unos '+nf(porGrupo,1)+' por grupo. Frecuencia anual del mejor grupo '+nf(f0*100,1)+' % y del peor '+nf(f1*100,1)+' %'+(f0>0?' ('+nf(f1/f0,1)+' veces)':'')+'; la frecuencia sube en '+sube+' de los '+(G.length-1)+' pasos de un grupo al siguiente.</span>'+
+      '<span>'+(orden==='azar'?'Al azar, la curva se pega a la diagonal y las barras suben y bajan sin orden: cualquier escalón es ruido. Ese es el piso.':
+        orden==='real'?'Es el techo: ni el mejor puntaje llega aquí, porque parte del riesgo está en cosas que el teléfono no mide.':
+        porGrupo<15?'Con tan pocos siniestros por grupo, las barras tropiezan aunque el puntaje sea bueno. Sube los meses observados o baja el número de grupos, y prueba «Otro año de siniestros».':
+        'Compara este Gini con el de «Solo kilómetros» y con el de «Al azar»: el número solo se entiende al lado de otro.')+'</span>'+
+      '<span class="hint">Con mil conductores hay muchos menos siniestros que en la práctica (10.000 conductores), así que las cifras se mueven más de una semilla a otra.</span>';
+  }
+  q('#c15l3-ord').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{orden=b.dataset.o;q('#c15l3-ord').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));leer();}));
+  [sG,sM].forEach(s=>s.addEventListener('input',leer));
+  q('#c15l3-otra').addEventListener('click',()=>{semilla++;leer();});
+  leer();
+})();
+</script>
+</body>
+</html>
