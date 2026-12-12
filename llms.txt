@@ -1,0 +1,42 @@
+# Aprendizaje automático
+
+> Cómo aprende una máquina de los datos: regresión, clasificación, validación, métricas, árboles y ensambles, SVM, aprendizaje no supervisado, pipelines e interpretabilidad, y su uso contra el fraude y el riesgo con grafos, biometría conductual, telemática y reservas siniestro a siniestro, con scikit-learn corriendo en la página.
+
+Curso visual e interactivo de Alexander A. Ramírez M., con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.es). Sitio: https://aaramirez.github.io/aprendizaje-estadistico/
+
+Cada página tiene su versión en Markdown (el mismo nombre con .md). El curso entero en un solo archivo: https://aaramirez.github.io/aprendizaje-estadistico/curso-completo.md
+
+## Tabla de contenido
+
+- [Tabla de contenido](https://aaramirez.github.io/aprendizaje-estadistico/temario.md)
+
+## Parte 1 · Aprender de los datos
+
+- [01. Qué es aprender](https://aaramirez.github.io/aprendizaje-estadistico/01-que-es-aprender.md)
+- [02. Regresión y regularización](https://aaramirez.github.io/aprendizaje-estadistico/02-regresion-y-regularizacion.md)
+- [03. Clasificación](https://aaramirez.github.io/aprendizaje-estadistico/03-clasificacion.md)
+
+## Parte 2 · Medir con honestidad
+
+- [04. Validación](https://aaramirez.github.io/aprendizaje-estadistico/04-validacion.md)
+- [05. Métricas](https://aaramirez.github.io/aprendizaje-estadistico/05-metricas.md)
+- [06. Sesgo y varianza](https://aaramirez.github.io/aprendizaje-estadistico/06-sesgo-y-varianza.md)
+
+## Parte 3 · Modelos más potentes
+
+- [07. Árboles y ensambles](https://aaramirez.github.io/aprendizaje-estadistico/07-arboles-y-ensambles.md)
+- [08. SVM y kernels](https://aaramirez.github.io/aprendizaje-estadistico/08-svm-y-kernels.md)
+- [09. No supervisado](https://aaramirez.github.io/aprendizaje-estadistico/09-no-supervisado.md)
+
+## Parte 4 · Del cuaderno al proyecto
+
+- [10. Variables y pipelines](https://aaramirez.github.io/aprendizaje-estadistico/10-variables-y-pipelines.md)
+- [11. Interpretabilidad](https://aaramirez.github.io/aprendizaje-estadistico/11-interpretabilidad.md)
+- [12. Patrones de modelos](https://aaramirez.github.io/aprendizaje-estadistico/12-patrones-de-modelos.md)
+
+## Parte 5 · Aprendizaje automático contra el fraude y el riesgo
+
+- [13. Grafos contra el fraude](https://aaramirez.github.io/aprendizaje-estadistico/13-grafos-contra-el-fraude.md)
+- [14. Biometría conductual](https://aaramirez.github.io/aprendizaje-estadistico/14-biometria-conductual-y-dispositivo.md)
+- [15. Sensores y telemática](https://aaramirez.github.io/aprendizaje-estadistico/15-sensores-y-telematica.md)
+- [16. Reservas siniestro a siniestro](https://aaramirez.github.io/aprendizaje-estadistico/16-reservas-con-aprendizaje-automatico.md)
